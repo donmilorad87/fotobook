@@ -7,7 +7,7 @@ import 'repositories/gallery_repository.dart';
 import 'repositories/picture_repository.dart';
 
 class DatabaseService {
-  static const int _version = 1;
+  static const int _version = 2;
   static const String _dbName = 'fotobook.db';
 
   Database? _database;
@@ -80,6 +80,13 @@ class DatabaseService {
         email TEXT NOT NULL UNIQUE,
         name TEXT NOT NULL,
         token TEXT NOT NULL,
+        subscription_tier TEXT NOT NULL DEFAULT 'free',
+        has_active_subscription INTEGER NOT NULL DEFAULT 0,
+        subscription_ends_at TEXT,
+        max_galleries INTEGER,
+        max_pictures_per_gallery INTEGER,
+        gallery_count INTEGER NOT NULL DEFAULT 0,
+        remaining_galleries INTEGER,
         created_at TEXT NOT NULL,
         updated_at TEXT NOT NULL
       )
@@ -122,7 +129,22 @@ class DatabaseService {
   }
 
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
-    // Handle future migrations here
+    // Migration from v1 to v2: Add subscription fields to users table
+    if (oldVersion < 2) {
+      await db.execute(
+          'ALTER TABLE users ADD COLUMN subscription_tier TEXT NOT NULL DEFAULT \'free\'');
+      await db.execute(
+          'ALTER TABLE users ADD COLUMN has_active_subscription INTEGER NOT NULL DEFAULT 0');
+      await db.execute(
+          'ALTER TABLE users ADD COLUMN subscription_ends_at TEXT');
+      await db.execute('ALTER TABLE users ADD COLUMN max_galleries INTEGER');
+      await db.execute(
+          'ALTER TABLE users ADD COLUMN max_pictures_per_gallery INTEGER');
+      await db.execute(
+          'ALTER TABLE users ADD COLUMN gallery_count INTEGER NOT NULL DEFAULT 0');
+      await db.execute(
+          'ALTER TABLE users ADD COLUMN remaining_galleries INTEGER');
+    }
   }
 
   Future<void> close() async {

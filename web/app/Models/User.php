@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Google\Client as GoogleClient;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -21,6 +22,13 @@ class User extends Authenticatable
         'google_token_expires_at',
         'google_email',
         'api_token',
+        'subscription_tier',
+        'stripe_customer_id',
+        'stripe_subscription_id',
+        'subscription_ends_at',
+        'first_subscription_at',
+        'has_purchased_monthly',
+        'has_purchased_yearly',
     ];
 
     protected $hidden = [
@@ -36,7 +44,11 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'google_token_expires_at' => 'datetime',
+            'subscription_ends_at' => 'datetime',
+            'first_subscription_at' => 'datetime',
             'password' => 'hashed',
+            'has_purchased_monthly' => 'boolean',
+            'has_purchased_yearly' => 'boolean',
         ];
     }
 
@@ -54,6 +66,125 @@ class User extends Authenticatable
     public function isGoogleConnected(): bool
     {
         return !empty($this->google_access_token);
+    }
+
+    /**
+     * Check if the Google access token is expired.
+     */
+    public function isGoogleTokenExpired(): bool
+    {
+        if (!$this->isGoogleConnected()) {
+            return true;
+        }
+
+        if (!$this->google_token_expires_at) {
+            return true;
+        }
+
+        // Token is expired if expiration is in the past (with 5 minute buffer)
+        return $this->google_token_expires_at->subMinutes(5)->isPast();
+    }
+
+    /**
+     * Check and refresh Google token if needed.
+     * Returns status: 'valid', 'refreshed', or 'needs_reconnect'
+     */
+    public function checkAndRefreshGoogleToken(): array
+    {
+        // Not connected at all
+        if (!$this->isGoogleConnected()) {
+            return [
+                'status' => 'not_connected',
+                'message' => 'Google account not connected',
+                'valid' => false,
+            ];
+        }
+
+        // Token not expired - all good
+        if (!$this->isGoogleTokenExpired()) {
+            return [
+                'status' => 'valid',
+                'message' => 'Google connection is active',
+                'valid' => true,
+                'email' => $this->google_email,
+                'expires_at' => $this->google_token_expires_at?->toIso8601String(),
+            ];
+        }
+
+        // Token expired - try to refresh
+        if (empty($this->google_refresh_token)) {
+            return [
+                'status' => 'needs_reconnect',
+                'message' => 'No refresh token available. Please reconnect your Google account.',
+                'valid' => false,
+            ];
+        }
+
+        try {
+            $refreshed = $this->refreshGoogleToken();
+
+            if ($refreshed) {
+                return [
+                    'status' => 'refreshed',
+                    'message' => 'Google token refreshed successfully',
+                    'valid' => true,
+                    'email' => $this->google_email,
+                    'expires_at' => $this->google_token_expires_at?->toIso8601String(),
+                ];
+            }
+
+            return [
+                'status' => 'needs_reconnect',
+                'message' => 'Failed to refresh token. Please reconnect your Google account.',
+                'valid' => false,
+            ];
+        } catch (\Exception $e) {
+            return [
+                'status' => 'needs_reconnect',
+                'message' => 'Google authentication expired. Please reconnect your Google account.',
+                'valid' => false,
+                'error' => $e->getMessage(),
+            ];
+        }
+    }
+
+    /**
+     * Refresh the Google access token using the refresh token.
+     * Returns true if successful, false otherwise.
+     */
+    public function refreshGoogleToken(): bool
+    {
+        if (empty($this->google_refresh_token)) {
+            return false;
+        }
+
+        $client = new GoogleClient();
+        $client->setClientId(config('services.google.client_id'));
+        $client->setClientSecret(config('services.google.client_secret'));
+
+        try {
+            $client->fetchAccessTokenWithRefreshToken($this->google_refresh_token);
+            $newToken = $client->getAccessToken();
+
+            // Check if refresh failed (Google returns error in the token array)
+            if (isset($newToken['error'])) {
+                return false;
+            }
+
+            // Update the stored tokens
+            $this->update([
+                'google_access_token' => $newToken['access_token'],
+                'google_token_expires_at' => now()->addSeconds($newToken['expires_in'] ?? 3600),
+                // Google may return a new refresh token, update it if provided
+                'google_refresh_token' => $newToken['refresh_token'] ?? $this->google_refresh_token,
+            ]);
+
+            return true;
+        } catch (\Exception $e) {
+            // Log the error for debugging
+            \Log::warning('Google token refresh failed for user ' . $this->id . ': ' . $e->getMessage());
+            return false;
+        }
     }
 
     /**
@@ -92,5 +223,119 @@ class User extends Authenticatable
         }
 
         return $initials;
+    }
+
+    /**
+     * Check if user has an active paid subscription.
+     */
+    public function hasActiveSubscription(): bool
+    {
+        if ($this->subscription_tier === 'free') {
+            return false;
+        }
+
+        // Check if subscription is still valid
+        if ($this->subscription_ends_at && $this->subscription_ends_at->isFuture()) {
+            return true;
+        }
+
+        return false;
+    }
+
+    /**
+     * Get the cancellation period in days from config.
+     */
+    public function getCancellationPeriodDays(): int
+    {
+        return config('subscription.cancellation_period_days', 15);
+    }
+
+    /**
+     * Check if user can cancel subscription (within cancellation period of first purchase).
+     */
+    public function canCancelSubscription(): bool
+    {
+        if (!$this->hasActiveSubscription()) {
+            return false;
+        }
+
+        if (!$this->first_subscription_at) {
+            return false;
+        }
+
+        $cancellationPeriod = $this->getCancellationPeriodDays();
+        $daysSinceFirstSubscription = $this->first_subscription_at->diffInDays(now());
+
+        return $daysSinceFirstSubscription <= $cancellationPeriod;
+    }
+
+    /**
+     * Get days remaining in cancellation window.
+     */
+    public function getDaysToCancelSubscription(): int
+    {
+        if (!$this->hasActiveSubscription() || !$this->first_subscription_at) {
+            return 0;
+        }
+
+        $cancellationPeriod = $this->getCancellationPeriodDays();
+        $cancelDeadline = $this->first_subscription_at->copy()->addDays($cancellationPeriod);
+        $daysRemaining = now()->diffInDays($cancelDeadline, false);
+
+        return max(0, (int) $daysRemaining);
+    }
+
+    /**
+     * Get subscription limits for this user.
+     */
+    public function getSubscriptionLimits(): array
+    {
+        if ($this->hasActiveSubscription()) {
+            return config('subscription.limits.paid');
+        }
+
+        return config('subscription.limits.free');
+    }
+
+    /**
+     * Check if user can create another gallery.
+     */
+    public function canCreateGallery(): bool
+    {
+        $limits = $this->getSubscriptionLimits();
+
+        if ($limits['max_galleries'] === null) {
+            return true; // unlimited
+        }
+
+        return $this->galleries()->count() < $limits['max_galleries'];
+    }
+
+    /**
+     * Get remaining gallery count.
+     */
+    public function getRemainingGalleries(): ?int
+    {
+        $limits = $this->getSubscriptionLimits();
+
+        if ($limits['max_galleries'] === null) {
+            return null; // unlimited
+        }
+
+        return max(0, $limits['max_galleries'] - $this->galleries()->count());
+    }
+
+    /**
+     * Check if user can create a gallery with given picture count.
+     */
+    public function canCreateGalleryWithPictures(int $pictureCount): bool
+    {
+        $limits = $this->getSubscriptionLimits();
+
+        if ($limits['max_pictures_per_gallery'] === null) {
+            return true; // unlimited
+        }
+
+        return $pictureCount <= $limits['max_pictures_per_gallery'];
     }
 }

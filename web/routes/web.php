@@ -9,6 +9,8 @@ use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\ProfileController;
 use App\Http\Controllers\PublicGalleryController;
+use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\StripeWebhookController;
 use Illuminate\Support\Facades\Route;
 
 // Redirect root to login
@@ -38,6 +40,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/google/redirect', [GoogleAuthController::class, 'redirect'])->name('google.redirect');
     Route::get('/google/callback', [GoogleAuthController::class, 'callback'])->name('google.callback');
     Route::post('/google/disconnect', [GoogleAuthController::class, 'disconnect'])->name('google.disconnect');
+    Route::get('/google/status', [GoogleAuthController::class, 'status'])->name('google.status');
 
     // Routes requiring Google connection
     Route::middleware('google.connected')->group(function () {
@@ -61,4 +64,16 @@ Route::middleware('auth')->group(function () {
         Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     });
+
+    // Subscription routes (requires auth but not Google)
+    Route::post('/subscription/checkout', [SubscriptionController::class, 'checkout'])->name('subscription.checkout');
+    Route::get('/subscription/success', [SubscriptionController::class, 'success'])->name('subscription.success');
+    Route::get('/subscription/billing', [SubscriptionController::class, 'billingPortal'])->name('subscription.billing');
+    Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel'])->name('subscription.cancel');
 });
+
+// Pricing page (public, works for both guests and authenticated users)
+Route::get('/pricing', [SubscriptionController::class, 'pricing'])->name('pricing');
+
+// Stripe webhook (no auth, verified by signature)
+Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])->name('stripe.webhook');

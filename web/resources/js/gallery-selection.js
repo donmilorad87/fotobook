@@ -108,6 +108,25 @@ class GallerySelection {
                 this.selectionBar.classList.remove('is-visible');
             }
         }
+
+        // Update header selection counter
+        const headerCounter = document.querySelector('.public-selection-counter');
+        const headerCounterValue = document.querySelector('.selection-counter-value');
+
+        if (headerCounterValue) {
+            headerCounterValue.textContent = count;
+        }
+
+        if (headerCounter) {
+            if (count > 0) {
+                headerCounter.classList.add('has-selection');
+            } else {
+                headerCounter.classList.remove('has-selection');
+            }
+        }
+
+        // Update lightbox counter if open
+        window.lightbox?.updateSelectionCounter?.();
     }
 
     saveSelection() {

@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 
+import '../services/api_service.dart';
 import '../state/app_state.dart';
 import '../models/gallery.dart';
 import '../models/picture.dart';
@@ -42,6 +43,30 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
   }
 
   Future<void> _submitGallery() async {
+    final appState = context.read<AppState>();
+
+    // Refresh subscription status before checking limits
+    await appState.refreshSubscriptionStatus();
+
+    final user = appState.currentUser;
+
+    // Check gallery limit for free tier
+    if (user != null && !user.canCreateGallery) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              'You have reached the maximum of ${user.maxGalleries} galleries on the free plan. '
+              'Upgrade at fotobook.com/pricing for unlimited galleries.',
+            ),
+            backgroundColor: const Color(0xFFDC2626),
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
+      return;
+    }
+
     setState(() {
       _isSubmitting = true;
       _submitStatus = 'Starting...';
@@ -50,7 +75,7 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
     });
 
     try {
-      await context.read<AppState>().submitGallery(
+      await appState.submitGallery(
         widget.galleryId,
         onProgress: (current, total, status) {
           setState(() {
@@ -66,6 +91,16 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
           const SnackBar(
             content: Text('Gallery uploaded successfully!'),
             backgroundColor: Color(0xFF16A34A),
+          ),
+        );
+      }
+    } on GoogleTokenExpiredException catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.message),
+            backgroundColor: const Color(0xFFDC2626),
+            duration: const Duration(seconds: 8),
           ),
         );
       }

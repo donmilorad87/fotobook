@@ -26,24 +26,27 @@ class _LoginScreenState extends State<LoginScreen> {
 
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
+    if (!mounted) return;
 
     setState(() {
       _isLoading = true;
       _error = null;
     });
 
+    final email = _emailController.text.trim();
+    final password = _passwordController.text;
+
     try {
-      await context.read<AppState>().login(
-            _emailController.text.trim(),
-            _passwordController.text,
-          );
+      // Get AppState before async operation
+      final appState = context.read<AppState>();
+      await appState.login(email, password);
+      // Login successful - widget will be replaced by GalleriesScreen
+      // Don't call setState here - widget will be disposed
     } catch (e) {
-      setState(() {
-        _error = e.toString().replaceAll('Exception: ', '');
-      });
-    } finally {
+      // Only update UI if widget is still mounted
       if (mounted) {
         setState(() {
+          _error = e.toString().replaceAll('Exception: ', '');
           _isLoading = false;
         });
       }
@@ -53,6 +56,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.white,
       body: Center(
         child: SingleChildScrollView(
           padding: const EdgeInsets.all(32),

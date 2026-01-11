@@ -105,6 +105,7 @@ table {
 
     &:hover:not(:disabled) {
         background-color: $color-primary-dark;
+        color: $color-white;
     }
 }
 
@@ -127,6 +128,7 @@ table {
 
     &:hover:not(:disabled) {
         background-color: color.adjust($color-danger, $lightness: -10%);
+        color: $color-white;
     }
 }
 

@@ -7,11 +7,23 @@ import 'package:http/io_client.dart';
 class ApiException implements Exception {
   final String message;
   final int? statusCode;
+  final String? errorCode;
 
-  ApiException(this.message, {this.statusCode});
+  ApiException(this.message, {this.statusCode, this.errorCode});
 
   @override
   String toString() => 'ApiException: $message (status: $statusCode)';
+}
+
+/// Exception for when Google OAuth tokens have expired.
+/// User needs to reconnect their Google account on the web dashboard.
+class GoogleTokenExpiredException implements Exception {
+  final String message;
+
+  GoogleTokenExpiredException([this.message = 'Google connection expired. Please reconnect your Google account on the web dashboard.']);
+
+  @override
+  String toString() => message;
 }
 
 class ApiService {
@@ -23,8 +35,10 @@ class ApiService {
 
   ApiService() {
     // Create HTTP client that accepts self-signed certificates (for development)
-    final httpClient = HttpClient()
-      ..badCertificateCallback = (cert, host, port) => true;
+    // Also set a reasonable timeout to avoid hanging on unreachable servers
+    final httpClient = HttpClient();
+    httpClient.badCertificateCallback = (cert, host, port) => true;
+    httpClient.connectionTimeout = const Duration(seconds: 10);
     _client = IOClient(httpClient);
   }
 
@@ -192,14 +206,35 @@ class ApiService {
         .toList();
   }
 
+  /// Get current subscription status from server.
+  /// Used to refresh limits and usage counts.
+  Future<Map<String, dynamic>> getSubscriptionStatus() async {
+    final response = await _client.get(
+      Uri.parse('$_baseUrl/subscription'),
+      headers: _headers,
+    );
+
+    return _handleResponse(response);
+  }
+
   Map<String, dynamic> _handleResponse(http.Response response) {
-    final body = response.body.isNotEmpty ? jsonDecode(response.body) : {};
+    final body = response.body.isNotEmpty ? jsonDecode(response.body) : <String, dynamic>{};
 
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return body as Map<String, dynamic>;
     }
 
+    final errorCode = body['error'] as String?;
     final message = body['message'] ?? body['error'] ?? 'Unknown error';
-    throw ApiException(message as String, statusCode: response.statusCode);
+
+    // Check for Google token expired error
+    if (errorCode == 'google_token_expired' ||
+        (message is String && message.contains('invalid_grant'))) {
+      throw GoogleTokenExpiredException(
+        'Your Google connection has expired. Please reconnect your Google account at fotobook.com/profile'
+      );
+    }
+
+    throw ApiException(message as String, statusCode: response.statusCode, errorCode: errorCode);
   }
 }

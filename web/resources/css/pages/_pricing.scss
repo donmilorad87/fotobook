@@ -1,0 +1,402 @@
+// Pricing Page Styles
+@use '../variables' as *;
+@use '../mixins' as *;
+
+.pricing-page {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 48px 24px;
+    min-height: 100vh;
+}
+
+.pricing-header {
+    text-align: center;
+    margin-bottom: 48px;
+
+    h1 {
+        font-size: 2.5rem;
+        font-weight: 700;
+        margin-bottom: 12px;
+        color: $color-gray-900;
+    }
+
+    p {
+        color: $color-gray-600;
+        font-size: 1.125rem;
+    }
+}
+
+// Subscription Banner (shown when user has active subscription)
+.subscription-banner {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+    background: linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%);
+    border: 1px solid #86efac;
+    border-radius: 12px;
+    padding: 24px;
+    margin-bottom: 32px;
+    max-width: 800px;
+    margin-left: auto;
+    margin-right: auto;
+}
+
+.subscription-banner-icon {
+    flex-shrink: 0;
+    width: 48px;
+    height: 48px;
+    background: $color-success;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    svg {
+        width: 28px;
+        height: 28px;
+        color: white;
+    }
+}
+
+.subscription-banner-content {
+    flex: 1;
+
+    h3 {
+        font-size: 1.125rem;
+        font-weight: 600;
+        color: $color-gray-900;
+        margin: 0 0 12px 0;
+    }
+}
+
+.subscription-details {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+}
+
+.subscription-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+
+    .label {
+        font-size: 0.75rem;
+        color: $color-gray-500;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+    }
+
+    .value {
+        font-size: 0.9375rem;
+        font-weight: 500;
+        color: $color-gray-800;
+
+        &.text-warning {
+            color: $color-warning;
+        }
+    }
+}
+
+.subscription-banner-action,
+.subscription-banner-actions {
+    flex-shrink: 0;
+}
+
+.subscription-banner-actions {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+
+    form {
+        margin: 0;
+    }
+}
+
+.btn--danger {
+    background: #dc2626;
+    color: white;
+    border: none;
+    padding: 10px 20px;
+    border-radius: 6px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: background 0.2s;
+
+    &:hover {
+        background: #b91c1c;
+    }
+}
+
+.pricing-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 24px;
+    max-width: 1000px;
+    margin: 0 auto;
+}
+
+.pricing-card {
+    position: relative;
+    background: white;
+    border-radius: 12px;
+    border: 1px solid $color-gray-200;
+    padding: 32px;
+    transition: transform 0.2s, box-shadow 0.2s;
+
+    &:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 24px rgba(0, 0, 0, 0.1);
+    }
+
+    &--featured {
+        border-color: $color-primary;
+        border-width: 2px;
+    }
+
+    &--current {
+        background: $color-gray-50;
+    }
+}
+
+.pricing-card-badge {
+    position: absolute;
+    top: -12px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: $color-primary;
+    color: white;
+    padding: 4px 16px;
+    border-radius: 12px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+
+    &--green {
+        background: $color-success;
+    }
+
+    &--gray {
+        background: $color-gray-500;
+    }
+}
+
+.pricing-card-header {
+    text-align: center;
+    margin-bottom: 24px;
+
+    h2 {
+        font-size: 1.5rem;
+        font-weight: 600;
+        margin-bottom: 16px;
+        color: $color-gray-900;
+    }
+}
+
+.pricing-card-price {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 4px;
+
+    .price {
+        font-size: 3rem;
+        font-weight: 700;
+        color: $color-gray-900;
+    }
+
+    .currency {
+        font-size: 1.25rem;
+        color: $color-gray-600;
+        font-weight: 500;
+    }
+
+    .period {
+        font-size: 1rem;
+        color: $color-gray-500;
+    }
+}
+
+.pricing-card-savings {
+    margin-top: 8px;
+    color: $color-success;
+    font-weight: 500;
+    font-size: 0.875rem;
+}
+
+.pricing-card-features {
+    list-style: none;
+    padding: 0;
+    margin: 0 0 24px 0;
+
+    li {
+        padding: 10px 0;
+        border-bottom: 1px solid $color-gray-100;
+        color: $color-gray-700;
+
+        &:last-child {
+            border-bottom: none;
+        }
+
+        &::before {
+            content: '\2713';
+            color: $color-success;
+            margin-right: 10px;
+            font-weight: 700;
+        }
+
+        strong {
+            color: $color-gray-900;
+        }
+    }
+}
+
+.pricing-card-action {
+    text-align: center;
+
+    .btn {
+        width: 100%;
+    }
+
+    form {
+        width: 100%;
+    }
+}
+
+.pricing-card-note {
+    color: $color-gray-500;
+    font-size: 0.875rem;
+}
+
+.subscription-info {
+    text-align: center;
+    margin-top: 32px;
+    padding: 16px;
+    background: $color-gray-50;
+    border-radius: 8px;
+    color: $color-gray-600;
+
+    &--active {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        background: #f0fdf4;
+        border: 1px solid #bbf7d0;
+        max-width: 600px;
+        margin-left: auto;
+        margin-right: auto;
+        text-align: left;
+        padding: 20px 24px;
+    }
+}
+
+.subscription-status {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+
+    strong {
+        display: block;
+        color: $color-gray-900;
+        font-size: 1rem;
+        margin-bottom: 4px;
+    }
+
+    p {
+        color: $color-gray-600;
+        font-size: 0.875rem;
+        margin: 0;
+
+        strong {
+            display: inline;
+            color: $color-gray-800;
+        }
+    }
+}
+
+.pricing-footer {
+    text-align: center;
+    margin-top: 48px;
+}
+
+// Alerts
+.alert {
+    padding: 12px 16px;
+    border-radius: 8px;
+    margin-bottom: 24px;
+    max-width: 600px;
+    margin-left: auto;
+    margin-right: auto;
+
+    &-warning {
+        background: #fef3c7;
+        color: #92400e;
+        border: 1px solid #fcd34d;
+    }
+
+    &-error {
+        background: #fee2e2;
+        color: #991b1b;
+        border: 1px solid #fca5a5;
+    }
+
+    &-success {
+        background: #f0fdf4;
+        color: #166534;
+        border: 1px solid #86efac;
+    }
+}
+
+// Success Page
+.success-page {
+    text-align: center;
+    padding: 64px 24px;
+    max-width: 500px;
+    margin: 0 auto;
+
+    .success-icon {
+        width: 80px;
+        height: 80px;
+        margin: 0 auto 24px;
+        color: $color-success;
+
+        svg {
+            width: 100%;
+            height: 100%;
+        }
+    }
+
+    h1 {
+        font-size: 2rem;
+        font-weight: 700;
+        margin-bottom: 16px;
+        color: $color-gray-900;
+    }
+
+    p {
+        color: $color-gray-600;
+        margin-bottom: 12px;
+    }
+
+    .success-note {
+        font-weight: 500;
+        color: $color-success;
+        margin-bottom: 32px;
+    }
+}
+
+// Responsive
+@media (max-width: 768px) {
+    .pricing-header h1 {
+        font-size: 2rem;
+    }
+
+    .pricing-card-price .price {
+        font-size: 2.5rem;
+    }
+
+    .pricing-page {
+        padding: 24px 16px;
+    }
+}

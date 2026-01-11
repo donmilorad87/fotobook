@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -96,5 +97,27 @@ class GoogleAuthController extends Controller
 
         return redirect()->route('google.connect')
             ->with('success', 'Google account disconnected.');
+    }
+
+    /**
+     * Check Google connection status and refresh token if needed.
+     * Called via AJAX from profile page.
+     */
+    public function status(): JsonResponse
+    {
+        $user = Auth::user();
+
+        if ($user === null) {
+            return response()->json([
+                'status' => 'error',
+                'message' => 'Not authenticated',
+                'valid' => false,
+            ], 401);
+        }
+
+        // Check and refresh token if needed
+        $result = $user->checkAndRefreshGoogleToken();
+
+        return response()->json($result);
     }
 }

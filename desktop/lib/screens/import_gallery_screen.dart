@@ -157,9 +157,70 @@ class _ImportGalleryScreenState extends State<ImportGalleryScreen> {
       return;
     }
 
+    final appState = context.read<AppState>();
+
+    // Show loading state while checking subscription
     setState(() {
       _isImporting = true;
       _importProgress = 0;
+      _importTotal = 0;
+    });
+
+    // Refresh subscription status from API before checking limits
+    // This ensures we have the latest subscription state (user may have
+    // upgraded or subscription may have expired while app was open)
+    try {
+      await appState.refreshSubscriptionStatus();
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isImporting = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Could not verify subscription: ${e.toString()}'),
+            backgroundColor: const Color(0xFFDC2626),
+          ),
+        );
+      }
+      return;
+    }
+
+    if (!mounted) return;
+
+    final user = appState.currentUser;
+
+    // Check if user can create more galleries (total gallery limit)
+    if (user != null && !user.canCreateGallery) {
+      setState(() => _isImporting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Free plan allows max ${user.maxGalleries} galleries. '
+            'You have ${user.galleryCount}. Upgrade at fotobook.com/pricing',
+          ),
+          backgroundColor: const Color(0xFFDC2626),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+      return;
+    }
+
+    // Check if user can import this many pictures (per-gallery limit)
+    if (user != null && !user.canImportPictures(_images.length)) {
+      setState(() => _isImporting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Free plan allows max ${user.maxPicturesPerGallery} pictures per gallery. '
+            'You selected ${_images.length}. Upgrade at fotobook.com/pricing',
+          ),
+          backgroundColor: const Color(0xFFDC2626),
+          duration: const Duration(seconds: 5),
+        ),
+      );
+      return;
+    }
+
+    setState(() {
       _importTotal = _images.length;
     });
 

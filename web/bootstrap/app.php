@@ -16,6 +16,11 @@ return Application::configure(basePath: dirname(__DIR__))
             'google.connected' => \App\Http\Middleware\EnsureGoogleConnected::class,
             'api.token' => \App\Http\Middleware\ApiTokenAuth::class,
         ]);
+
+        // Exclude Stripe webhook from CSRF verification
+        $middleware->validateCsrfTokens(except: [
+            'stripe/webhook',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         //

@@ -7,14 +7,54 @@ A professional photo selection platform for photographers. Fotobook enables phot
 - [Overview](#overview)
 - [Architecture](#architecture)
 - [Technology Stack](#technology-stack)
+- [Quick Start](#quick-start)
+- [Documentation](#documentation)
 - [Project Structure](#project-structure)
 - [Database Schema](#database-schema)
 - [API Documentation](#api-documentation)
-- [Getting Started](#getting-started)
 - [Docker Deployment](#docker-deployment)
 - [Development Guide](#development-guide)
 - [Testing](#testing)
 - [Security Considerations](#security-considerations)
+- [License](#license)
+
+---
+
+## Quick Start
+
+```bash
+# Clone the repository
+git clone https://github.com/yourusername/fotobook.git
+cd fotobook
+
+# Copy environment file and configure
+cp .env.example .env
+
+# Start with Docker
+docker compose up -d
+
+# Run migrations
+docker compose exec app php artisan migrate
+
+# Generate application key
+docker compose exec app php artisan key:generate
+
+# Access at http://localhost:8000
+```
+
+---
+
+## Documentation
+
+Detailed documentation is available in the `Documentation/` folder:
+
+| Document | Description |
+|----------|-------------|
+| [User Guide - Web](Documentation/user/web/README.md) | How to use the web application |
+| [User Guide - Desktop](Documentation/user/desktop/README.md) | How to use the desktop application |
+| [Developer Guide - Infrastructure](Documentation/development/infrastructure/README.md) | Docker setup, services, networking |
+| [Developer Guide - Web](Documentation/development/web/README.md) | Laravel architecture, controllers, services |
+| [Developer Guide - Desktop](Documentation/development/desktop/README.md) | Flutter architecture, state management |
 
 ---
 
@@ -28,7 +68,7 @@ A server-side rendered web application for:
 - Dashboard with galleries and orders overview
 - Public gallery pages for client photo selection
 - Order management and JSON export
-- Google Drive integration (placeholder)
+- Google Drive integration for photo storage
 
 ### 2. Desktop Application (Flutter)
 A cross-platform desktop application (Windows, macOS, Linux) for:
@@ -432,6 +472,7 @@ CREATE TABLE users (
     google_access_token TEXT,
     google_refresh_token TEXT,
     google_token_expires_at TIMESTAMP,
+    google_email VARCHAR(255),          -- Connected Google account email
     api_token VARCHAR(64) UNIQUE,
     remember_token VARCHAR(100),
     created_at TIMESTAMP,
@@ -907,6 +948,12 @@ flutter test --coverage
 - API tokens stored in OS secure storage
 - Local SQLite database per user
 - No sensitive data logged
+
+### Google Drive Security
+- Files are made public (`anyone: reader`) for client access
+- Frontend uses API key (read-only) for image loading
+- OAuth uses full `drive` scope for file management
+- Images cached in IndexedDB (browser-local, per-origin)
 
 ---
 

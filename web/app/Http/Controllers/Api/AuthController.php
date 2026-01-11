@@ -46,6 +46,14 @@ class AuthController extends Controller
                 'name' => $user->name,
                 'email' => $user->email,
             ],
+            'subscription' => [
+                'tier' => $user->subscription_tier ?? 'free',
+                'is_active' => $user->hasActiveSubscription(),
+                'ends_at' => $user->subscription_ends_at?->toIso8601String(),
+                'limits' => $user->getSubscriptionLimits(),
+                'gallery_count' => $user->galleries()->count(),
+                'remaining_galleries' => $user->getRemainingGalleries(),
+            ],
         ]);
     }
 }

@@ -62,15 +62,16 @@
     position: absolute;
     top: $spacing-3;
     left: $spacing-3;
-    width: 24px;
-    height: 24px;
+    width: 32px;
+    height: 32px;
     border-radius: $radius-md;
-    background-color: rgba($color-white, 0.9);
-    border: 2px solid transparent;
+    background-color: rgba($color-white, 0.95);
+    border: 2px solid $color-gray-400;
+    box-shadow: 0 2px 4px rgba($color-black, 0.2);
     @include flex-center;
     cursor: pointer;
     transition: all $transition-fast;
-    opacity: 0;
+    opacity: 0.85;
 
     .gallery-item:hover & {
         opacity: 1;
@@ -80,6 +81,7 @@
         opacity: 1;
         background-color: $color-primary;
         border-color: $color-primary;
+        box-shadow: 0 2px 8px rgba($color-primary, 0.4);
 
         svg {
             color: $color-white;
@@ -87,8 +89,8 @@
     }
 
     svg {
-        width: 14px;
-        height: 14px;
+        width: 18px;
+        height: 18px;
         color: transparent;
     }
 }

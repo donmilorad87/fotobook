@@ -90,6 +90,13 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  /// Refresh subscription status from server.
+  /// Call this before checking limits to get accurate usage counts.
+  Future<void> refreshSubscriptionStatus() async {
+    await _authService.refreshSubscriptionStatus();
+    notifyListeners();
+  }
+
   // Gallery actions
   Future<void> loadGalleries() async {
     if (currentUser == null) return;

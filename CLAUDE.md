@@ -2,10 +2,15 @@
 
 This file provides comprehensive guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
-## Full Specification
+## Documentation
 
-See [.plan/SPECIFICATION.md](.plan/SPECIFICATION.md) for the original project specification.
-See [README.md](README.md) for architecture diagrams and deployment documentation.
+- [.plan/SPECIFICATION.md](.plan/SPECIFICATION.md) - Original project specification
+- [README.md](README.md) - Architecture diagrams and deployment documentation
+- [Documentation/user/web/README.md](Documentation/user/web/README.md) - Web application user guide
+- [Documentation/user/desktop/README.md](Documentation/user/desktop/README.md) - Desktop application user guide
+- [Documentation/development/infrastructure/README.md](Documentation/development/infrastructure/README.md) - Docker infrastructure guide
+- [Documentation/development/web/README.md](Documentation/development/web/README.md) - Web application developer guide
+- [Documentation/development/desktop/README.md](Documentation/development/desktop/README.md) - Desktop application developer guide
 
 ---
 
@@ -22,7 +27,9 @@ See [README.md](README.md) for architecture diagrams and deployment documentatio
 - Server-side rendering (Blade templates) — NO SPA, NO Inertia, NO React/Vue
 - Pure SCSS for styling — NO Tailwind, NO CSS frameworks
 - Vanilla ES6 JavaScript — NO jQuery, minimal dependencies
-- Google Drive integration is placeholder (returns mock URLs)
+- Google Drive integration with full `drive` scope for file storage
+- Direct Google Drive API calls from frontend using API key
+- IndexedDB caching for images in browser
 - Original filenames are the key for matching orders to local files
 
 ---
@@ -65,7 +72,7 @@ web/
 │   │   └── OrderPolicy.php     # User owns order's gallery
 │   │
 │   └── Services/
-│       ├── GoogleDriveService.php  # PLACEHOLDER - returns mock URLs
+│       ├── GoogleDriveService.php  # Google Drive API (full drive scope)
 │       └── GalleryService.php      # Orchestrates gallery creation
 │
 ├── database/migrations/
@@ -87,6 +94,7 @@ web/
 │   │
 │   ├── js/
 │   │   ├── app.js                 # Flash messages, sidebar toggle
+│   │   ├── google-image-loader.js # Direct Google Drive API + IndexedDB cache
 │   │   ├── gallery-selection.js   # Photo selection + submit modal
 │   │   └── lightbox.js            # Full-screen image viewer
 │   │
@@ -113,6 +121,7 @@ users
 ├── google_access_token TEXT (nullable)
 ├── google_refresh_token TEXT (nullable)
 ├── google_token_expires_at TIMESTAMP (nullable)
+├── google_email VARCHAR(255) (nullable) — stores connected Google account email
 ├── api_token VARCHAR(64) UNIQUE (SHA256 hashed)
 └── timestamps
 
@@ -400,6 +409,40 @@ Auto-generated from name + 6 random characters: `"Wedding 2024"` → `"wedding-2
 ### Desktop Delete Safety
 **CRITICAL: The desktop app NEVER deletes actual files from disk.** The `deleteGallery()` method only removes database entries. This is by design to protect photographers' original photos.
 
+### Google Drive Image Loading
+Images are loaded directly from Google Drive API in the browser:
+
+1. **Files are made public** when uploaded (`anyone: reader` permission)
+2. **Frontend calls Google Drive API** directly using API key (no backend proxy)
+3. **3-tier caching**: Memory → IndexedDB → Google API
+4. **Placeholder images** shown while loading (`/images/placeholder.svg`)
+5. **Preload before swap** to avoid flash of broken image
+
+```
+Browser                          Google Drive API
+   │                                    │
+   │ 1. Check memory cache              │
+   │    └─ Hit? Return blob             │
+   │                                    │
+   │ 2. Check IndexedDB                 │
+   │    └─ Hit? Return blob + cache     │
+   │                                    │
+   │ 3. Fetch from API ─────────────────▶
+   │    GET /drive/v3/files/{id}?alt=media&key={apiKey}
+   │◀─────────────────────────── Blob ──┤
+   │                                    │
+   │ 4. Cache to IndexedDB + memory     │
+   │ 5. Preload image, then swap src    │
+```
+
+**Key files:**
+- `resources/js/google-image-loader.js` - Main loader with caching
+- `public/images/placeholder.svg` - Loading spinner placeholder
+- `public/images/placeholder-error.svg` - Error state placeholder
+
+### Google OAuth Scope
+The application uses the full `https://www.googleapis.com/auth/drive` scope (not `drive.file`) to ensure files created by the app can be read back. Users must re-authorize if scope changes.
+
 ---
 
 ## Common Tasks
@@ -462,9 +505,16 @@ DB_DATABASE=fotobook
 DB_USERNAME=fotobook
 DB_PASSWORD=secret
 
+# Google OAuth (server-side, for file uploads)
 GOOGLE_CLIENT_ID=your_id
 GOOGLE_CLIENT_SECRET=your_secret
 GOOGLE_REDIRECT_URI=http://localhost:8000/google/callback
+
+# Google API Key (client-side, for reading public files)
+VITE_GOOGLE_API_KEY=your_api_key
+
+# Asset versioning for cache busting
+ASSETS_VERSION=1.0.0
 ```
 
 ### Docker (.env in root)

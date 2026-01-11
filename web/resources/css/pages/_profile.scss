@@ -66,6 +66,30 @@
         background-color: rgba($color-warning, 0.1);
         border: 1px solid rgba($color-warning, 0.2);
     }
+
+    &--loading {
+        background-color: $color-gray-50;
+        border: 1px solid $color-gray-200;
+    }
+
+    &--expired {
+        background-color: rgba($color-danger, 0.1);
+        border: 1px solid rgba($color-danger, 0.2);
+    }
+}
+
+// Spin animation for loading icon
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.animate-spin {
+    animation: spin 1s linear infinite;
 }
 
 .connection-info {
@@ -90,6 +114,75 @@
         font-size: $font-size-xs;
         color: $color-gray-500;
         margin: 0;
+    }
+}
+
+// Subscription Status
+.subscription-status {
+    @include flex-between;
+    padding: $spacing-4;
+    border-radius: $radius-md;
+    flex-wrap: wrap;
+    gap: $spacing-4;
+
+    &--active {
+        background-color: rgba($color-success, 0.1);
+        border: 1px solid rgba($color-success, 0.2);
+    }
+
+    &--free {
+        background-color: $color-gray-50;
+        border: 1px solid $color-gray-200;
+    }
+}
+
+.subscription-info {
+    display: flex;
+    align-items: center;
+    gap: $spacing-3;
+
+    svg {
+        width: 24px;
+        height: 24px;
+        flex-shrink: 0;
+    }
+}
+
+.subscription-text {
+    h4 {
+        font-size: $font-size-sm;
+        font-weight: $font-weight-medium;
+        margin-bottom: $spacing-1;
+    }
+
+    p {
+        font-size: $font-size-xs;
+        color: $color-gray-500;
+        margin: 0;
+
+        strong {
+            color: $color-gray-700;
+        }
+    }
+}
+
+.subscription-actions {
+    display: flex;
+    align-items: center;
+    gap: $spacing-2;
+    flex-wrap: wrap;
+
+    form {
+        margin: 0;
+    }
+}
+
+.btn-danger {
+    background-color: $color-danger;
+    color: white;
+
+    &:hover {
+        background-color: darken($color-danger, 10%);
     }
 }
 

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Exceptions\GoogleTokenExpiredException;
 use App\Models\User;
 use Google\Client as GoogleClient;
 use Google\Service\Drive as GoogleDrive;
@@ -56,16 +57,34 @@ class GoogleDriveService
     private function refreshAccessToken(GoogleClient $client): void
     {
         if (empty($this->user->google_refresh_token)) {
-            throw new \RuntimeException('No refresh token available. User must reconnect Google account.');
+            throw new GoogleTokenExpiredException('No refresh token available. User must reconnect Google account.');
         }
 
-        $client->fetchAccessTokenWithRefreshToken($this->user->google_refresh_token);
-        $newToken = $client->getAccessToken();
+        try {
+            $client->fetchAccessTokenWithRefreshToken($this->user->google_refresh_token);
+            $newToken = $client->getAccessToken();
 
-        $this->user->update([
-            'google_access_token' => $newToken['access_token'],
-            'google_token_expires_at' => now()->addSeconds($newToken['expires_in']),
-        ]);
+            // Check if refresh failed (Google returns error in the token array)
+            if (isset($newToken['error'])) {
+                throw new GoogleTokenExpiredException(
+                    $newToken['error_description'] ?? 'Google token refresh failed. Please reconnect your Google account.'
+                );
+            }
+
+            $this->user->update([
+                'google_access_token' => $newToken['access_token'],
+                'google_token_expires_at' => now()->addSeconds($newToken['expires_in'] ?? 3600),
+                // Google may return a new refresh token, update it if provided
+                'google_refresh_token' => $newToken['refresh_token'] ?? $this->user->google_refresh_token,
+            ]);
+        } catch (GoogleTokenExpiredException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            // Catch any Google API errors during token refresh
+            throw new GoogleTokenExpiredException(
+                'Google authentication expired. Please reconnect your Google account on the web dashboard.'
+            );
+        }
     }
 
     /**

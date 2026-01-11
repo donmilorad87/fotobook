@@ -9,6 +9,12 @@
         <h1>{{ $gallery->name }}</h1>
         <p>by {{ $gallery->user->name }} &bull; {{ $gallery->pictures->count() }} photos</p>
     </div>
+    <div class="public-selection-counter" data-total="{{ $gallery->pictures->count() }}">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+        </svg>
+        <span class="selection-counter-value">0</span> / {{ $gallery->pictures->count() }} selected
+    </div>
 </header>
 
 <main class="public-content">

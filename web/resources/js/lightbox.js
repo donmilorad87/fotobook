@@ -28,6 +28,12 @@ class Lightbox {
                 <div class="lightbox-counter">
                     <span class="lightbox-current">1</span> / <span class="lightbox-total">${this.images.length}</span>
                 </div>
+                <div class="lightbox-selection-counter">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+                    </svg>
+                    <span class="lightbox-selection-count">0</span> selected
+                </div>
                 <div class="lightbox-actions">
                     <button class="lightbox-btn lightbox-select-btn" aria-label="Select photo">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -214,6 +220,27 @@ class Lightbox {
             selectBtn.classList.remove('is-selected');
             selectBtn.querySelector('span').textContent = 'Select';
             selectBtnHeader.classList.remove('is-selected');
+        }
+
+        // Update selection counter
+        this.updateSelectionCounter();
+    }
+
+    updateSelectionCounter() {
+        const count = window.gallerySelection?.selectedIds?.size || 0;
+        const counterEl = this.element.querySelector('.lightbox-selection-count');
+        const counterContainer = this.element.querySelector('.lightbox-selection-counter');
+
+        if (counterEl) {
+            counterEl.textContent = count;
+        }
+
+        if (counterContainer) {
+            if (count > 0) {
+                counterContainer.classList.add('has-selection');
+            } else {
+                counterContainer.classList.remove('has-selection');
+            }
         }
     }
 

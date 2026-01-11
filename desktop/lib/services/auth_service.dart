@@ -29,23 +29,14 @@ class AuthService {
   Future<User> login(String email, String password) async {
     final response = await _apiService.login(email, password);
 
-    final token = response['token'] as String;
-    final userData = response['user'] as Map<String, dynamic>;
-
-    final user = User(
-      id: userData['id'] as int,
-      email: userData['email'] as String,
-      name: userData['name'] as String,
-      token: token,
-      createdAt: DateTime.now(),
-      updatedAt: DateTime.now(),
-    );
+    // Use new factory that handles subscription data
+    final user = User.fromLoginResponse(response);
 
     // Save user to local database
     await _databaseService.users.saveUser(user);
 
     // Set token for API service
-    _apiService.setToken(token);
+    _apiService.setToken(user.token);
 
     _currentUser = user;
     return user;
@@ -71,5 +62,38 @@ class AuthService {
       token: newToken,
       updatedAt: DateTime.now(),
     );
+  }
+
+  /// Refresh subscription status from server.
+  /// Updates local user with current limits and usage.
+  Future<void> refreshSubscriptionStatus() async {
+    if (_currentUser == null) return;
+
+    try {
+      final response = await _apiService.getSubscriptionStatus();
+
+      final subscription = response['subscription'] as Map<String, dynamic>;
+      final limits = response['limits'] as Map<String, dynamic>;
+      final usage = response['usage'] as Map<String, dynamic>;
+
+      _currentUser = _currentUser!.copyWith(
+        subscriptionTier: subscription['tier'] as String? ?? 'free',
+        hasActiveSubscription: subscription['is_active'] as bool? ?? false,
+        subscriptionEndsAt: subscription['ends_at'] != null
+            ? DateTime.parse(subscription['ends_at'] as String)
+            : null,
+        maxGalleries: limits['max_galleries'] as int?,
+        maxPicturesPerGallery: limits['max_pictures_per_gallery'] as int?,
+        galleryCount: usage['gallery_count'] as int? ?? 0,
+        remainingGalleries: usage['remaining_galleries'] as int?,
+        updatedAt: DateTime.now(),
+      );
+
+      // Save updated user to local database
+      await _databaseService.users.saveUser(_currentUser!);
+    } catch (e) {
+      // Silently fail - use cached data
+      // This allows offline functionality
+    }
   }
 }

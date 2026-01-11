@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Exceptions\GoogleTokenExpiredException;
 use App\Http\Controllers\Controller;
 use App\Models\Gallery;
 use App\Models\Picture;
@@ -51,6 +52,30 @@ class GalleryController extends Controller
 
         $user = $request->user();
 
+        // Check gallery limit for free tier
+        if (!$user->canCreateGallery()) {
+            $limits = $user->getSubscriptionLimits();
+            return response()->json([
+                'error' => 'Gallery limit reached',
+                'message' => "You have reached the maximum of {$limits['max_galleries']} galleries on the free plan. Upgrade to create unlimited galleries.",
+                'limit_type' => 'gallery_count',
+                'current_count' => $user->galleries()->count(),
+                'max_allowed' => $limits['max_galleries'],
+            ], 403);
+        }
+
+        // Check picture count limit for this gallery
+        if (!$user->canCreateGalleryWithPictures($validated['total_images'])) {
+            $limits = $user->getSubscriptionLimits();
+            return response()->json([
+                'error' => 'Picture limit exceeded',
+                'message' => "Free plan allows maximum {$limits['max_pictures_per_gallery']} pictures per gallery. Upgrade for unlimited pictures.",
+                'limit_type' => 'picture_count',
+                'requested_count' => $validated['total_images'],
+                'max_allowed' => $limits['max_pictures_per_gallery'],
+            ], 403);
+        }
+
         try {
             // Create gallery record
             $gallery = Gallery::create([
@@ -74,7 +99,25 @@ class GalleryController extends Controller
                 'uploaded' => 0,
             ], 201);
 
+        } catch (GoogleTokenExpiredException $e) {
+            // Google OAuth tokens expired - user needs to reconnect on web
+            // Delete the gallery we just created since we can't complete the upload
+            if (isset($gallery)) {
+                $gallery->delete();
+            }
+
+            return response()->json([
+                'error' => 'google_token_expired',
+                'message' => $e->getMessage(),
+                'action' => 'reconnect_google',
+            ], 401);
+
         } catch (\Exception $e) {
+            // Clean up gallery if it was created
+            if (isset($gallery)) {
+                $gallery->delete();
+            }
+
             return response()->json([
                 'error' => 'Failed to create gallery',
                 'message' => $e->getMessage(),
