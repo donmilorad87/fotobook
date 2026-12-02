@@ -839,6 +839,17 @@ git push origin master --follow-tags
 This starts ONE working run, `🚀 Release v1.0.1`: tests first, deploy only if they all pass. The master run for the
 version-bump commit appears in the list but is skipped (it would test the very same commit a second time).
 
+**3. Watch the run from the terminal** (needs the GitHub CLI: `gh auth login` once)
+
+```bash
+gh run watch -R donmilorad87/fotobook --exit-status   # pick the run from the list; follows it live until it ends
+gh run list  -R donmilorad87/fotobook --limit 5       # the latest runs and their result
+gh release view v1.0.1 -R donmilorad87/fotobook       # after a release: the three desktop app files should be listed
+```
+
+`--exit-status` makes the command fail when the run fails, so `gh run watch ... && echo OK` only prints OK on green.
+The same runs are in the browser under the repository's **Actions** tab.
+
 **If a deploy fails** the site stays in maintenance mode (never half-deployed). Fix the cause, commit, and release
 the next version (`npm version patch`); a tag can never be reused or be lower than an earlier one.
 
