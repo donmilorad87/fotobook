@@ -34,6 +34,7 @@ class OrderController extends Controller
         // Ensure user owns the gallery this order belongs to
         $this->authorize('view', $order);
 
+        $order->markSeen();
         $order->load(['gallery', 'gallery.pictures']);
 
         return view('orders.show', [
@@ -48,6 +49,8 @@ class OrderController extends Controller
     {
         // Ensure user owns the gallery this order belongs to
         $this->authorize('view', $order);
+
+        $order->markSeen();
 
         $filename = 'order-' . $order->id . '-' . now()->format('Y-m-d') . '.json';
 

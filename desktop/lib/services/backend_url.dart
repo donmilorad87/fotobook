@@ -21,6 +21,15 @@ String? normalizeBackendUrl(String input) {
   ).toString();
 }
 
+/// Public link of a gallery on the server whose API address is [apiUrl] (as [normalizeBackendUrl] returns it):
+/// the same address without the trailing /api.
+String galleryPublicUrl(String apiUrl, String slug) {
+  assert(apiUrl.endsWith('/api'));
+  assert(slug.isNotEmpty);
+  final siteUrl = apiUrl.endsWith('/api') ? apiUrl.substring(0, apiUrl.length - '/api'.length) : apiUrl;
+  return '$siteUrl/gallery/${Uri.encodeComponent(slug)}';
+}
+
 /// Remembers the chosen backend between app starts. Kept in its own file, outside the database,
 /// because logging out clears the database and the backend choice must survive that.
 class BackendUrlStore {

@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Mail\SelectionSubmitted;
 use App\Models\Gallery;
 use App\Models\Order;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\View\View;
 
 class PublicGalleryController extends Controller
@@ -61,6 +64,23 @@ class PublicGalleryController extends Controller
         return response()->json([
             'message' => 'Selection submitted successfully.',
             'order_id' => $order->id,
+            'email_sent' => $this->sendConfirmation($order),
         ]);
+    }
+
+    /**
+     * Email the client their order. The order is already saved, so a mail failure is logged, not fatal.
+     */
+    private function sendConfirmation(Order $order): bool
+    {
+        try {
+            Mail::to($order->client_email)->send(new SelectionSubmitted($order));
+
+            return true;
+        } catch (\Throwable $e) {
+            Log::error('Selection confirmation email failed', ['order_id' => $order->id, 'error' => $e->getMessage()]);
+
+            return false;
+        }
     }
 }

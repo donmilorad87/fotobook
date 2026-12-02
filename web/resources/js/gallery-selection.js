@@ -192,9 +192,9 @@ class GallerySelection {
             });
 
             if (response.ok) {
-                // Clear selection after successful submit
-                sessionStorage.removeItem(`fotobook_selection_${gallerySlug}`);
-                return true;
+                const data = await response.json();
+                this.clearSelection();
+                return { emailSent: data.email_sent === true };
             } else {
                 const data = await response.json();
                 alert(data.message || 'Failed to submit selection.');
@@ -215,6 +215,35 @@ document.addEventListener('DOMContentLoaded', () => {
         window.gallerySelection = new GallerySelection(galleryContainer);
     }
 });
+
+/**
+ * Info message at the top of the gallery page; it stays until the page is left.
+ * Built with textContent: the email address is whatever the visitor typed.
+ */
+function showSubmitSuccess(emailSent, clientEmail) {
+    const content = document.querySelector('.public-content');
+    if (!content) {
+        return;
+    }
+
+    content.querySelector('.submit-success')?.remove();
+
+    const message = document.createElement('div');
+    message.className = 'alert alert-success submit-success';
+    message.setAttribute('role', 'status');
+
+    const title = document.createElement('strong');
+    title.textContent = 'Your selection was submitted successfully. ';
+    message.append(
+        title,
+        emailSent
+            ? `We sent a confirmation with your full order to ${clientEmail}.`
+            : 'We could not send the confirmation email, but the photographer received your order.',
+    );
+
+    content.prepend(message);
+    message.scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
 
 // Handle submit form
 document.addEventListener('DOMContentLoaded', () => {
@@ -248,17 +277,10 @@ document.addEventListener('DOMContentLoaded', () => {
             submitModal?.classList.remove('is-open');
             document.body.style.overflow = '';
 
-            // Show success message
-            const successMessage = document.createElement('div');
-            successMessage.className = 'alert alert-success';
-            successMessage.innerHTML = `
-                <strong>Success!</strong> Your selection has been submitted.
-                The photographer will contact you soon.
-            `;
-            document.querySelector('.public-content')?.prepend(successMessage);
-
-            // Reload page after delay
-            setTimeout(() => window.location.reload(), 3000);
+            submitForm.reset();
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Submit Selection';
+            showSubmitSuccess(success.emailSent, clientEmail);
         } else {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Submit Selection';

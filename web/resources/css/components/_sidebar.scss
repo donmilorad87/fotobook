@@ -48,6 +48,13 @@
     }
 }
 
+// Number of new orders, pushed to the right edge of the link
+.sidebar-nav-badge {
+    margin-left: auto;
+    background-color: $color-primary;
+    color: $color-white;
+}
+
 .sidebar-section {
     margin-top: $spacing-6;
     padding-top: $spacing-4;

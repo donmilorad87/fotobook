@@ -20,7 +20,18 @@ class Order extends Model
 
     protected $casts = [
         'selected_picture_ids' => 'array',
+        'seen_at' => 'datetime',
     ];
+
+    /**
+     * The photographer opened or exported the order: it stops counting as new. The first time is kept.
+     */
+    public function markSeen(): void
+    {
+        if ($this->seen_at === null) {
+            $this->forceFill(['seen_at' => now()])->save();
+        }
+    }
 
     /**
      * Get the gallery this order belongs to.
@@ -66,6 +77,7 @@ class Order extends Model
             'order_id' => $this->id,
             'gallery_id' => $this->gallery_id,
             'local_gallery_id' => $this->gallery->local_gallery_id,
+            'device_name' => $this->gallery->device_name,
             'gallery_name' => $this->gallery->name,
             'client_name' => $this->client_name,
             'client_email' => $this->client_email,

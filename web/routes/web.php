@@ -51,7 +51,10 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->midd
 
 // Public gallery routes (no auth required)
 Route::get('/gallery/{slug}', [PublicGalleryController::class, 'show'])->name('public.gallery');
-Route::post('/gallery/{slug}/order', [PublicGalleryController::class, 'submitSelection'])->name('public.gallery.order');
+// Throttled: every accepted submission sends an email to an address the visitor typed.
+Route::post('/gallery/{slug}/order', [PublicGalleryController::class, 'submitSelection'])
+    ->middleware('throttle:10,1')
+    ->name('public.gallery.order');
 
 // Authenticated routes (email must be verified)
 Route::middleware(['auth', 'verified'])->group(function () {

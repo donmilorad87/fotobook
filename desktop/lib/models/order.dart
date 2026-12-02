@@ -1,6 +1,8 @@
 class Order {
   final int id;
   final int? localGalleryId; // Local Flutter DB gallery ID for automatic matching
+  final int? webGalleryId; // Gallery id on the server
+  final String? deviceName; // Computer the gallery was uploaded from; null in older exports
   final String galleryName;
   final String clientName;
   final String clientEmail;
@@ -10,6 +12,8 @@ class Order {
   Order({
     required this.id,
     this.localGalleryId,
+    this.webGalleryId,
+    this.deviceName,
     required this.galleryName,
     required this.clientName,
     required this.clientEmail,
@@ -28,9 +32,13 @@ class Order {
             .toList() ??
         [];
 
+    final deviceName = (json['device_name'] as String?)?.trim();
+
     return Order(
       id: json['order_id'] as int? ?? json['id'] as int,
       localGalleryId: json['local_gallery_id'] as int?,
+      webGalleryId: json['gallery_id'] as int?,
+      deviceName: deviceName == null || deviceName.isEmpty ? null : deviceName,
       galleryName: json['gallery_name'] as String? ?? '',
       clientName: json['client_name'] as String? ?? '',
       clientEmail: json['client_email'] as String? ?? '',
@@ -44,7 +52,9 @@ class Order {
   Map<String, dynamic> toJson() {
     return {
       'order_id': id,
+      'gallery_id': webGalleryId,
       'local_gallery_id': localGalleryId,
+      'device_name': deviceName,
       'gallery_name': galleryName,
       'client_name': clientName,
       'client_email': clientEmail,

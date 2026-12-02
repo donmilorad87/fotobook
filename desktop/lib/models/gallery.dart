@@ -29,11 +29,6 @@ class Gallery {
 
   bool get isSubmitted => submittedAt != null;
 
-  String get publicUrl {
-    if (webSlug == null) return '';
-    return 'http://localhost:8000/gallery/$webSlug';
-  }
-
   factory Gallery.fromMap(Map<String, dynamic> map) {
     return Gallery(
       id: map['id'] as int,

@@ -35,6 +35,14 @@ void main() {
     });
   });
 
+  group('galleryPublicUrl', () {
+    test('is the server address without /api', () {
+      expect(galleryPublicUrl('https://local.fotobook.com/api', 'wedding-M6bJfm5u'), 'https://local.fotobook.com/gallery/wedding-M6bJfm5u');
+      expect(galleryPublicUrl('http://localhost:8000/api', 'a-b'), 'http://localhost:8000/gallery/a-b');
+      expect(galleryPublicUrl('https://example.com/fotobook/api', 'a-b'), 'https://example.com/fotobook/gallery/a-b');
+    });
+  });
+
   group('BackendUrlStore', () {
     late Directory dir;
     setUp(() => dir = Directory.systemTemp.createTempSync('fotobook_backend'));

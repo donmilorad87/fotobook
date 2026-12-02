@@ -21,6 +21,7 @@ class AppState extends ChangeNotifier {
   bool _choosingBackend = false;
   bool _isLoading = true;
   String? _error;
+  String? _sessionMessage;
   List<Gallery> _galleries = [];
   Gallery? _selectedGallery;
   Order? _currentOrder;
@@ -46,6 +47,9 @@ class AppState extends ChangeNotifier {
   bool get isAuthenticated => _authService.isAuthenticated;
   User? get currentUser => _authService.currentUser;
   String? get error => _error;
+
+  /// Why the user was sent back to the login screen; null after a normal logout or a successful login.
+  String? get sessionMessage => _sessionMessage;
   List<Gallery> get galleries => _galleries;
   Gallery? get selectedGallery => _selectedGallery;
   Order? get currentOrder => _currentOrder;
@@ -130,6 +134,7 @@ class AppState extends ChangeNotifier {
 
     try {
       await _authService.login(email, password);
+      _sessionMessage = null;
       await loadGalleries();
     } catch (e) {
       _error = e.toString();
@@ -138,6 +143,20 @@ class AppState extends ChangeNotifier {
       _isLoading = false;
       notifyListeners();
     }
+  }
+
+  /// The server rejected the saved token: show the login screen with an explanation.
+  /// Local galleries are kept; they are listed again after the next login.
+  void expireSession() {
+    assert(sessionExpiredMessage.isNotEmpty);
+    _sessionMessage = sessionExpiredMessage;
+    _selectedGallery = null;
+    _currentOrder = null;
+    _matchedFiles = null;
+    _authService.expireSession().catchError((Object e) {
+      debugPrint('Could not clear the saved login: $e');
+    });
+    notifyListeners();
   }
 
   Future<void> logout() async {
@@ -170,6 +189,8 @@ class AppState extends ChangeNotifier {
     try {
       // Sync with server first (removes locally deleted galleries)
       await syncGalleries();
+      // The sync can find out that the saved login is no longer valid (see [expireSession]).
+      if (currentUser == null) return;
 
       // Then load local galleries
       _galleries = await _galleryService.getGalleriesForUser(currentUser!.id);

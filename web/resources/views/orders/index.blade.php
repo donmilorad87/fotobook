@@ -32,7 +32,12 @@
                 @foreach($orders as $order)
                     <tr>
                         <td>
-                            <div class="font-medium">{{ $order->client_name }}</div>
+                            <div class="font-medium">
+                                {{ $order->client_name }}
+                                @if($order->seen_at === null)
+                                    <span class="badge badge-success">New</span>
+                                @endif
+                            </div>
                             <div class="text-sm text-muted">{{ $order->client_email }}</div>
                         </td>
                         <td>

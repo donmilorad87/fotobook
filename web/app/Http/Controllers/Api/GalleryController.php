@@ -50,6 +50,7 @@ class GalleryController extends Controller
             'name' => ['required', 'string', 'max:255'],
             'total_images' => ['required', 'integer', 'min:1'],
             'local_gallery_id' => ['nullable', 'integer'],
+            'device_name' => ['nullable', 'string', 'max:255'],
         ]);
 
         $user = $request->user();
@@ -84,6 +85,7 @@ class GalleryController extends Controller
                 'user_id' => $user->id,
                 'name' => $validated['name'],
                 'local_gallery_id' => $validated['local_gallery_id'] ?? null,
+                'device_name' => $validated['device_name'] ?? null,
             ]);
 
             // Create Google Drive folder

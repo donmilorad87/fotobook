@@ -51,6 +51,12 @@ void main() async {
     backendUrlStore: BackendUrlStore.inFolder(databaseService.dataFolder),
   );
 
+  // A rejected token ends the session: back to the first screen, which then shows the login form.
+  apiService.onUnauthorized = () {
+    appState.expireSession();
+    appNavigatorKey.currentState?.popUntil((route) => route.isFirst);
+  };
+
   // The server chosen on an earlier run, then the session on it
   await appState.loadBackend();
   await appState.restoreSession();

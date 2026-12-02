@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
@@ -306,17 +308,17 @@ class _ProcessOrderScreenState extends State<ProcessOrderScreen> {
                                           color: const Color(0xFFFDE68A),
                                         ),
                                       ),
-                                      child: const Row(
+                                      child: Row(
                                         children: [
-                                          Icon(
+                                          const Icon(
                                             Icons.warning_amber,
                                             color: Color(0xFFD97706),
                                           ),
-                                          SizedBox(width: 12),
+                                          const SizedBox(width: 12),
                                           Expanded(
                                             child: Text(
-                                              'Gallery not found locally. Make sure you have imported the gallery before processing orders.',
-                                              style: TextStyle(
+                                              missingGalleryMessage(appState.currentOrder!, Platform.localHostname),
+                                              style: const TextStyle(
                                                 color: Color(0xFFD97706),
                                                 fontSize: 13,
                                               ),

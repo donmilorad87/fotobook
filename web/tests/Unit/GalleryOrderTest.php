@@ -55,8 +55,18 @@ class GalleryOrderTest extends TestCase
         $this->assertSame(['IMG_001.jpg', 'IMG 042 (final).JPG'], array_column($export['selected_pictures'], 'filename'));
         $this->assertSame('Wedding 2024', $export['gallery_name']);
         $this->assertSame(7, $export['local_gallery_id']);
+        $this->assertSame($gallery->id, $export['gallery_id']);
+        $this->assertNull($export['device_name']);
         $this->assertSame('Jane Smith', $export['client_name']);
         $this->assertSame($export, json_decode($order->toExportJson(), true));
+    }
+
+    public function test_order_export_names_the_computer_the_gallery_was_uploaded_from(): void
+    {
+        $gallery = Gallery::create(['user_id' => User::factory()->create()->id, 'name' => 'Any', 'device_name' => 'studio-pc']);
+        $order = Order::create(['gallery_id' => $gallery->id, 'client_name' => 'A', 'client_email' => 'a@example.com', 'selected_picture_ids' => []]);
+
+        $this->assertSame('studio-pc', $order->toExportArray()['device_name']);
     }
 
     public function test_order_without_selection_exports_an_empty_list(): void

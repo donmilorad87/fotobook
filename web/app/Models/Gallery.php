@@ -18,6 +18,7 @@ class Gallery extends Model
         'slug',
         'google_drive_folder_id',
         'local_gallery_id',
+        'device_name',
     ];
 
     protected static function boot(): void

@@ -6,6 +6,9 @@ import 'screens/connect_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/galleries_screen.dart';
 
+/// Lets code outside the widget tree close every opened screen (used when the session expires).
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
+
 class FotobookApp extends StatelessWidget {
   const FotobookApp({super.key});
 
@@ -13,6 +16,7 @@ class FotobookApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Fotobook Desktop',
+      navigatorKey: appNavigatorKey,
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
         colorScheme: ColorScheme.fromSeed(

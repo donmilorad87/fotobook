@@ -19,11 +19,23 @@ class AuthService {
 
   Future<User?> restoreSession() async {
     final user = await _databaseService.users.getCurrentUser();
-    if (user != null) {
+    // An empty token is a session the server ended (see [expireSession]).
+    if (user != null && user.token.isNotEmpty) {
       _currentUser = user;
       _apiService.setToken(user.token);
     }
-    return user;
+    return _currentUser;
+  }
+
+  /// The server no longer accepts the token: forget the login but keep the local galleries
+  /// (unlike [logout]). The user row stays, with an empty token, so nothing that hangs on it is removed.
+  Future<void> expireSession() async {
+    final user = _currentUser;
+    _currentUser = null;
+    _apiService.setToken(null);
+    if (user != null) {
+      await _databaseService.users.updateToken(user.id, '');
+    }
   }
 
   Future<User> login(String email, String password) async {

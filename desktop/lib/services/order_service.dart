@@ -31,7 +31,7 @@ class OrderService {
     // First, try direct match using localGalleryId (most reliable)
     if (order.hasLocalGalleryId) {
       final gallery = await _databaseService.galleries.getById(order.localGalleryId!);
-      if (gallery != null && gallery.userId == userId) {
+      if (gallery != null && gallery.userId == userId && isOrderForGallery(order, gallery)) {
         return gallery;
       }
     }
@@ -39,7 +39,7 @@ class OrderService {
     // Fallback: try to find gallery by name
     final galleries = await _databaseService.galleries.getAllForUser(userId);
     for (final gallery in galleries) {
-      if (gallery.name == order.galleryName) {
+      if (gallery.name == order.galleryName && isOrderForGallery(order, gallery)) {
         return gallery;
       }
     }
@@ -128,6 +128,27 @@ class OrderService {
   Future<String?> pickOrderJsonFile() async {
     return await _fileService.pickJsonFile();
   }
+}
+
+/// False when both sides know their server gallery and it differs: local ids start at 1 on every
+/// computer, so an order from another computer can carry the id of an unrelated local gallery.
+bool isOrderForGallery(Order order, Gallery gallery) {
+  return order.webGalleryId == null || gallery.webGalleryId == null || order.webGalleryId == gallery.webGalleryId;
+}
+
+/// What to tell the user when the order's gallery is not in this app; [thisDevice] is this computer's name.
+String missingGalleryMessage(Order order, String thisDevice) {
+  final uploadedFrom = order.deviceName;
+  if (uploadedFrom == null) {
+    return 'Gallery not found on this computer. Make sure you have imported the gallery before processing orders.';
+  }
+  if (uploadedFrom.toLowerCase() == thisDevice.toLowerCase()) {
+    return 'This gallery was uploaded from this computer ("$thisDevice") but is no longer in the app. '
+        'Import its folder again under the same name "${order.galleryName}", then load the order again.';
+  }
+  return 'The folder of this gallery is not on this computer ("$thisDevice"). '
+      'It was uploaded from "$uploadedFrom": open this order in Fotobook on that computer, '
+      'or copy the folder here and import it under the same name "${order.galleryName}".';
 }
 
 class MatchedFile {

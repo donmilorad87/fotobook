@@ -25,6 +25,10 @@ class GoogleTokenExpiredException implements Exception {
   String toString() => message;
 }
 
+/// Shown when the server no longer accepts the saved login.
+const String sessionExpiredMessage =
+    'Your login is no longer valid on this server (for example, you logged in on another computer). Please log in again.';
+
 class ApiService {
   /// API base URL of the chosen backend, e.g. "https://local.fotobook.com/api". Null until the user connects.
   String? baseUrl;
@@ -40,7 +44,15 @@ class ApiService {
   late final http.Client _client;
   String? _token;
 
-  ApiService() {
+  /// Called once when the server rejects the saved token (401 on a request that carried one).
+  void Function()? onUnauthorized;
+
+  /// [client] replaces the real HTTP client in tests.
+  ApiService({http.Client? client}) {
+    if (client != null) {
+      _client = client;
+      return;
+    }
     // Create HTTP client that accepts self-signed certificates (for development)
     // Also set a reasonable timeout to avoid hanging on unreachable servers
     final httpClient = HttpClient();
@@ -99,6 +111,8 @@ class ApiService {
     final body = <String, dynamic>{
       'name': name,
       'total_images': totalImages,
+      // Travels into the order export, so another computer can say where the original pictures are.
+      'device_name': Platform.localHostname,
     };
 
     if (localGalleryId != null) {
@@ -241,6 +255,13 @@ class ApiService {
 
     final errorCode = body['error'] as String?;
     final message = body['message'] ?? body['error'] ?? 'Unknown error';
+
+    // The token is dropped first, so parallel requests that fail the same way do not report it again.
+    if (response.statusCode == 401 && _token != null) {
+      _token = null;
+      onUnauthorized?.call();
+      throw ApiException(sessionExpiredMessage, statusCode: 401, errorCode: errorCode);
+    }
 
     // Check for Google token expired error
     if (errorCode == 'google_token_expired' ||

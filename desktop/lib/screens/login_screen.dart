@@ -18,6 +18,13 @@ class _LoginScreenState extends State<LoginScreen> {
   String? _error;
 
   @override
+  void initState() {
+    super.initState();
+    // Set when the server ended the session; explains why the login form is back.
+    _error = context.read<AppState>().sessionMessage;
+  }
+
+  @override
   void dispose() {
     _emailController.dispose();
     _passwordController.dispose();

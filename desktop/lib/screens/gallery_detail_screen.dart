@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 
+import '../services/backend_url.dart';
 import '../state/app_state.dart';
 import '../models/gallery.dart';
 import '../models/picture.dart';
@@ -323,9 +324,9 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
                             label: gallery.folderPath,
                           ),
                           const Spacer(),
-                          if (gallery.isSubmitted && gallery.publicUrl.isNotEmpty) ...[
+                          if (gallery.isSubmitted && gallery.webSlug != null && appState.backendUrl != null) ...[
                             TextButton.icon(
-                              onPressed: () => _copyPublicUrl(gallery.publicUrl),
+                              onPressed: () => _copyPublicUrl(galleryPublicUrl(appState.backendUrl!, gallery.webSlug!)),
                               icon: const Icon(Icons.link, size: 18),
                               label: const Text('Copy Public URL'),
                             ),

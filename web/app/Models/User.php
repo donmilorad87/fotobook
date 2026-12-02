@@ -63,6 +63,14 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Orders on this user's galleries that were never opened or exported.
+     */
+    public function newOrdersCount(): int
+    {
+        return Order::whereNull('seen_at')->whereIn('gallery_id', $this->galleries()->select('id'))->count();
+    }
+
+    /**
      * Get transactions for this user.
      */
     public function transactions(): HasMany
