@@ -1,6 +1,6 @@
 {
   "name": "fotobook",
-  "version": "0.0.4",
+  "version": "0.0.5",
   "private": true,
   "description": "Fotobook — photo selection platform. Holds the release version (`npm version patch|minor|major`) and the E2E tooling. The web app's own package.json is in web/.",
   "scripts": {
