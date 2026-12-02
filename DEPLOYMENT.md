@@ -84,8 +84,8 @@ npm version major          # 1.1.0 → 2.0.0  big/breaking API changes the deskt
 git push origin master --follow-tags     # pushes the bump commit AND the tag
 ```
 
-The very first release is `npm version 1.0.0`. No `npm install` is needed: the root `package.json` has no
-dependencies, only the `version` hook. `npm version` refuses to run with uncommitted changes — commit or stash them first.
+The very first release is `npm version 1.0.0`. No `npm install` is needed for releasing: the `version` hook uses
+only Node itself (the root `package.json`'s one dev dependency, Playwright, is for the E2E tests). `npm version` refuses to run with uncommitted changes — commit or stash them first.
 
 This starts two runs: `✅ master: 1.1.0` (tests only) and `🚀 Release v1.1.0` (tests, release check, bundle, deploy).
 The deploy also writes the version into `ASSETS_VERSION` on the server, so browsers fetch fresh assets.
@@ -98,8 +98,23 @@ The deploy also writes the version into `ASSETS_VERSION` on the server, so brows
 | It must be higher than every earlier release | `v1.0.4` after `v1.0.5` exists |
 | Its commit must already be on `master` | a tag on a feature branch |
 
-Other root commands: `npm test` (web tests in the local container), `npm run test:desktop` (Flutter tests),
-`npm run test:ci` (release-rule and `npm version` tests).
+Other root commands: `npm test` (web unit and feature tests in the local container), `npm run test:desktop`
+(Flutter tests), `npm run test:ci` (release-rule and `npm version` tests), `npm run test:e2e` (Playwright, see below).
+
+### Tests that gate a deploy
+
+Every job below must pass before the deploy job starts; a failed test means nothing is uploaded to the server.
+
+| Job | What runs |
+|---|---|
+| 🧪 Tests | PHPUnit unit + feature tests, Vite build, all migrations on MariaDB 11.8 |
+| 🎭 E2E | the whole Docker stack (`docker compose up`) with Playwright driving Chromium against it, desktop + mobile |
+| 🖥️ Desktop | `flutter test` |
+| 🔍 Lint | Pint (report-only), release-rule and `npm version` tests |
+
+Run the E2E tests locally against your running stack: `npm install` once, then `npm run test:e2e`. It first runs
+`scripts/e2e-seed.sh`, which deletes and re-creates the `@e2e.test` accounts (it touches no other account).
+The profile-popup test is skipped when `PRICING` is not `true` in `web/.env`.
 
 ## 6. Running the steps by hand
 

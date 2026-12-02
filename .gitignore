@@ -12,3 +12,8 @@ rsync.log
 # Private deployment notes (never commit)
 /deploy.md
 /deploy/production.env
+
+# Root tooling (Playwright)
+node_modules/
+playwright-report/
+test-results/

@@ -1,6 +1,7 @@
 name: CI/CD
 
-# Pull request into master, push or merge to master  → lint (report-only) + tests. Never deploys.
+# Pull request into master, push or merge to master  → lint (report-only) + tests (PHPUnit unit and feature tests,
+#   desktop app tests, Playwright E2E against the Docker stack). Never deploys.
 # Push a release tag vX.Y.Z                          → the same, then 🏷️ Release check, then 🚀 Deploy.
 #   Release check: tag == "v" + package.json version, higher than every earlier release, commit already on master.
 # A merged pull request IS a push to master, so "push to master" covers both "pushed" and "PR merged".
@@ -41,6 +42,7 @@ env:
   PHP_EXTENSIONS: bcmath, gd, intl, pdo_mysql, pdo_sqlite, sockets, zip
   NODE_VERSION: 22
   FORCE_COLOR: 1
+  FLUTTER_VERSION: '3.50.1'
 
 jobs:
   lint:
@@ -80,7 +82,7 @@ jobs:
           scripts/ci/summary.sh "Release rules" "${{ steps.release-rules.outcome }}" release-rules.ci.log
 
   test:
-    name: 🧪 Tests (PHPUnit, Vite build, MariaDB migrations)
+    name: 🧪 Tests (PHPUnit unit + feature, Vite build, MariaDB migrations)
     runs-on: ubuntu-24.04
     services:
       mariadb:
@@ -160,6 +162,126 @@ jobs:
           scripts/ci/summary.sh "PHPUnit" "${{ steps.tests.outcome }}" phpunit.ci.log
           scripts/ci/summary.sh "Migrations on MariaDB" "${{ steps.migrations.outcome }}" migrations.ci.log
 
+  e2e:
+    name: 🎭 E2E (Playwright against the Docker stack)
+    runs-on: ubuntu-24.04
+    env:
+      # docker-compose.yml passes APP_URL to the containers; nginx listens on all interfaces (BIND_IP unset).
+      APP_URL: https://local.fotobook.com
+      E2E_STACK_IP: 127.0.0.1
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          coverage: none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+
+      # docker-compose.yml mounts ./web into the containers, so its dependencies and assets are prepared here.
+      - name: Prepare the app (throwaway .env, PHP dependencies, assets)
+        run: |
+          scripts/ci/e2e-env.sh
+          cd web
+          composer install --no-interaction --no-progress --ignore-platform-reqs
+          npm ci --no-audit --no-fund
+          npm run build
+          mkdir -p storage/app/public
+          chmod -R a+rwX storage bootstrap/cache
+
+      - name: Start the Docker stack (PostgreSQL, Redis, RabbitMQ, app, workers, nginx)
+        run: |
+          docker compose up -d --build --wait --wait-timeout 600
+          # The app container migrates and creates the admin account before php-fpm starts answering.
+          for attempt in $(seq 1 60); do
+            curl -ksf -o /dev/null --resolve local.fotobook.com:443:127.0.0.1 https://local.fotobook.com/up && break
+            [[ "$attempt" == 60 ]] && { echo "::error::The stack did not answer on /up"; docker compose logs --tail 80 app nginx; exit 1; }
+            sleep 2
+          done
+          scripts/e2e-seed.sh
+
+      - name: Install Playwright
+        id: playwright
+        run: |
+          npm ci --no-audit --no-fund
+          echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Playwright browsers
+        id: browser-cache
+        uses: actions/cache@v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
+      - name: Install Chromium
+        run: |
+          if [[ "${{ steps.browser-cache.outputs.cache-hit }}" == "true" ]]; then
+            npx playwright install-deps chromium
+          else
+            npx playwright install --with-deps chromium
+          fi
+
+      - name: E2E (Playwright, desktop + mobile)
+        id: e2e
+        run: npx playwright test | tee e2e.ci.log
+
+      - name: Container and Laravel logs on failure
+        if: ${{ failure() }}
+        run: |
+          docker compose ps || true
+          docker compose logs --tail 60 app nginx || true
+          tail -n 100 web/storage/logs/*.log || true
+
+      - name: Upload Playwright report
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 14
+          if-no-files-found: ignore
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          echo "## 🎭 E2E" >> "$GITHUB_STEP_SUMMARY"
+          scripts/ci/summary.sh "Playwright (desktop + mobile)" "${{ steps.e2e.outcome }}" e2e.ci.log
+          echo "Full HTML report: **playwright-report** artifact on this run." >> "$GITHUB_STEP_SUMMARY"
+
+  desktop:
+    name: 🖥️ Desktop app tests (Flutter)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Flutter tests
+        id: flutter
+        working-directory: desktop
+        run: |
+          flutter pub get
+          flutter test | tee ../flutter.ci.log
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          echo "## 🖥️ Desktop app" >> "$GITHUB_STEP_SUMMARY"
+          scripts/ci/summary.sh "Flutter tests" "${{ steps.flutter.outcome }}" flutter.ci.log
+
   bundle:
     name: 📦 Release bundle
     needs: test
@@ -213,7 +335,8 @@ jobs:
 
   deploy:
     name: 🚀 Deploy to fotobook.blazingsun.space
-    needs: [lint, bundle, release]
+    # Nothing reaches the server unless every test job passed first.
+    needs: [lint, bundle, release, e2e, desktop]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     environment:

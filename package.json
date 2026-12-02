@@ -2,11 +2,16 @@
   "name": "fotobook",
   "version": "0.0.0",
   "private": true,
-  "description": "Fotobook — photo selection platform. This file holds the release version: `npm version patch|minor|major`. The web app's own package.json is in web/.",
+  "description": "Fotobook — photo selection platform. Holds the release version (`npm version patch|minor|major`) and the E2E tooling. The web app's own package.json is in web/.",
   "scripts": {
     "version": "node scripts/sync-app-version.mjs && git add desktop/pubspec.yaml",
     "test": "docker exec fotobook_app php artisan test",
     "test:desktop": "cd desktop && flutter test",
-    "test:ci": "tests/ci/check-release.test.sh && tests/ci/npm-version.test.sh"
+    "test:ci": "tests/ci/check-release.test.sh && tests/ci/npm-version.test.sh",
+    "test:e2e": "scripts/e2e-seed.sh && playwright test"
+  },
+  "type": "module",
+  "devDependencies": {
+    "@playwright/test": "^1.65.1"
   }
 }
