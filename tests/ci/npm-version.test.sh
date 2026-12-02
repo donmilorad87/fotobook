@@ -18,7 +18,7 @@ pubspec_version() { sed -nE 's/^version:[[:space:]]*([^[:space:]]+).*/\1/p' "$re
 
 echo "npm version"
 mkdir -p "$repo/desktop" "$repo/scripts/ci"
-cp "$root/package.json" "$repo/"
+cp "$root/package.json" "$root/.npmrc" "$repo/"
 cp "$root/scripts/sync-app-version.mjs" "$repo/scripts/"
 cp "$root/scripts/ci/check-release.sh" "$repo/scripts/ci/"
 printf 'name: x\nversion: 1.0.0+7\n\nenvironment:\n  sdk: ">=3.0.0 <4.0.0"\n' > "$repo/$pubspec"
@@ -34,7 +34,7 @@ check "package.json is bumped to 1.1.0"                   test "$(node -p "requi
 check "pubspec version is bumped, build number is kept"   test "$(pubspec_version)" = 1.1.0+7
 check "the rest of pubspec.yaml is untouched"             grep -q '^  sdk: ">=3.0.0 <4.0.0"$' "$repo/$pubspec"
 check "tag v1.1.0 is created"                             git -C "$repo" rev-parse -q --verify refs/tags/v1.1.0
-check "commit message is the version"                     test "$(git -C "$repo" log -1 --format=%s)" = 1.1.0
+check "commit message is \"Release <version>\"" test "$(git -C "$repo" log -1 --format=%s)" = "Release 1.1.0"
 check "pubspec is part of the tagged commit"              sh -c "git -C '$repo' show v1.1.0:$pubspec | grep -q '^version: 1.1.0+7$'"
 check "nothing is left uncommitted"                       test -z "$(git -C "$repo" status --porcelain)"
 check "the release check accepts the tag" \

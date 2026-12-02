@@ -3,7 +3,10 @@ name: CI/CD
 # Pull request into master, push or merge to master  → lint (report-only) + tests (PHPUnit unit and feature tests,
 #   desktop app tests, Playwright E2E against the Docker stack). Never deploys.
 # Push a release tag vX.Y.Z                          → the same, then 🏷️ Release check, then 🚀 Deploy.
+#   The tag also builds the desktop app for Linux, Windows and macOS and attaches the three files to the GitHub
+#   release; the site's Download page links to releases/latest/download/<file>. The deploy does not wait for them.
 #   Release check: tag == "v" + package.json version, higher than every earlier release, commit already on master.
+# The version-bump commit of `npm version` ("Release X.Y.Z") pushed to master is skipped: its tag's run tests it.
 # A merged pull request IS a push to master, so "push to master" covers both "pushed" and "PR merged".
 # Manual run (Actions → Run workflow): on a branch = checks only; on a tag = checks + redeploy of that release.
 run-name: >-
@@ -47,6 +50,8 @@ env:
 jobs:
   lint:
     name: 🔍 Lint (report-only)
+    # A version-bump commit (`npm version` → "Release X.Y.Z") is tested by its tag's run; skip the duplicate master run.
+    if: ${{ !(github.event_name == 'push' && github.ref_type == 'branch' && startsWith(github.event.head_commit.message, 'Release ')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -83,6 +88,8 @@ jobs:
 
   test:
     name: 🧪 Tests (PHPUnit unit + feature, Vite build, MariaDB migrations)
+    # A version-bump commit (`npm version` → "Release X.Y.Z") is tested by its tag's run; skip the duplicate master run.
+    if: ${{ !(github.event_name == 'push' && github.ref_type == 'branch' && startsWith(github.event.head_commit.message, 'Release ')) }}
     runs-on: ubuntu-24.04
     services:
       mariadb:
@@ -164,6 +171,8 @@ jobs:
 
   e2e:
     name: 🎭 E2E (Playwright against the Docker stack)
+    # A version-bump commit (`npm version` → "Release X.Y.Z") is tested by its tag's run; skip the duplicate master run.
+    if: ${{ !(github.event_name == 'push' && github.ref_type == 'branch' && startsWith(github.event.head_commit.message, 'Release ')) }}
     runs-on: ubuntu-24.04
     env:
       # docker-compose.yml passes APP_URL to the containers; nginx listens on all interfaces (BIND_IP unset).
@@ -259,6 +268,8 @@ jobs:
 
   desktop:
     name: 🖥️ Desktop app tests (Flutter)
+    # A version-bump commit (`npm version` → "Release X.Y.Z") is tested by its tag's run; skip the duplicate master run.
+    if: ${{ !(github.event_name == 'push' && github.ref_type == 'branch' && startsWith(github.event.head_commit.message, 'Release ')) }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
@@ -332,6 +343,92 @@ jobs:
           RELEASE_TAG: ${{ github.ref_name }}
           MAIN_BRANCH_REF: origin/master
         run: scripts/ci/check-release.sh
+
+  apps:
+    name: 💻 Desktop app (${{ matrix.name }})
+    needs: [release, desktop]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false # one system failing must not hide whether the others build
+      matrix:
+        include:
+          - { name: Linux, target: linux, runner: ubuntu-24.04, file: fotobook-linux-x64.tar.gz }
+          - { name: Windows, target: windows, runner: windows-2025, file: fotobook-windows-x64.zip }
+          - { name: macOS, target: macos, runner: macos-15, file: fotobook-macos.zip }
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+
+      - name: Linux build tools
+        if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends ninja-build libgtk-3-dev
+
+      - name: Build
+        working-directory: desktop
+        run: |
+          flutter pub get
+          flutter build ${{ matrix.target }} --release
+
+      # File names are fixed (no version in them): the download page links to releases/latest/download/<file>.
+      - name: Package (Linux)
+        if: matrix.target == 'linux'
+        run: tar -czf "${{ matrix.file }}" -C desktop/build/linux/x64/release --transform 's/^bundle/fotobook/' bundle
+
+      - name: Package (Windows)
+        if: matrix.target == 'windows'
+        run: |
+          cd desktop/build/windows/x64/runner/Release
+          # The Visual C++ runtime the app needs, for PCs that do not have it installed.
+          cp /c/Windows/System32/msvcp140.dll /c/Windows/System32/vcruntime140.dll /c/Windows/System32/vcruntime140_1.dll .
+          7z a -tzip "$GITHUB_WORKSPACE/${{ matrix.file }}" . > /dev/null
+
+      - name: Package (macOS)
+        if: matrix.target == 'macos'
+        run: ditto -c -k --sequesterRsrc --keepParent desktop/build/macos/Build/Products/Release/fotobook_desktop.app "${{ matrix.file }}"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: app-${{ matrix.target }}
+          path: ${{ matrix.file }}
+          retention-days: 7
+          if-no-files-found: error
+
+  publish-apps:
+    name: 📥 Publish desktop apps to the GitHub release
+    needs: apps
+    # Publishes whatever built, so one broken system does not block the others' downloads.
+    if: ${{ !cancelled() && startsWith(github.ref, 'refs/tags/') }}
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write # create the release and attach files
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: app-*
+          merge-multiple: true
+          path: apps
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          ls -la apps
+          [[ -n "$(ls -A apps)" ]] || { echo "::error::No desktop app was built"; exit 1; }
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            gh release upload "$TAG" apps/* --clobber
+          else
+            gh release create "$TAG" apps/* --title "Fotobook $TAG" --generate-notes
+          fi
+          echo "## 📥 Desktop apps published to release $TAG" >> "$GITHUB_STEP_SUMMARY"
+          ls apps | sed 's/^/- /' >> "$GITHUB_STEP_SUMMARY"
 
   deploy:
     name: 🚀 Deploy to fotobook.blazingsun.space

@@ -124,7 +124,7 @@ class GalleryService {
       // Compress images, several at a time; the list keeps the pictures' order
       final compressedFiles = List<File?>.filled(pictures.length, null);
       var compressed = 0;
-      await runPooled(pictures.length, parallelUploads, (i) async {
+      await runPooled(pictures.length, parallelCompressions, (i) async {
         final picture = pictures[i];
         final sourceFile = File(picture.filePath);
         if (!await sourceFile.exists()) {

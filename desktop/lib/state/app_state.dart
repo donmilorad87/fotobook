@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'package:flutter/foundation.dart';
+import 'upload_tracker.dart';
 
 import '../models/user.dart';
 import '../models/gallery.dart';
@@ -24,6 +25,9 @@ class AppState extends ChangeNotifier {
   Gallery? _selectedGallery;
   Order? _currentOrder;
   List<MatchedFile>? _matchedFiles;
+
+  /// Running gallery uploads (kept here, not in a screen, so they survive navigation).
+  late final UploadTracker uploads = UploadTracker(notifyListeners);
 
   AppState({
     required AuthService authService,
@@ -226,23 +230,19 @@ class AppState extends ChangeNotifier {
     return gallery;
   }
 
-  Future<Gallery> submitGallery(
-    int galleryId, {
-    void Function(int current, int total, String status)? onProgress,
-  }) async {
-    final gallery = await _galleryService.submitGallery(
-      galleryId,
-      onProgress: onProgress,
-    );
+  /// Uploads the gallery. It keeps running when the user leaves the gallery screen; progress and a failure
+  /// reason are read from [uploads]. Returns true when the gallery was uploaded.
+  Future<bool> submitGallery(int galleryId) {
+    return uploads.run(galleryId, (report) async {
+      final gallery = await _galleryService.submitGallery(galleryId, onProgress: report);
 
-    await loadGalleries();
+      await loadGalleries();
 
-    if (_selectedGallery?.id == galleryId) {
-      _selectedGallery = gallery;
-      notifyListeners();
-    }
-
-    return gallery;
+      if (_selectedGallery?.id == galleryId) {
+        _selectedGallery = gallery;
+        notifyListeners();
+      }
+    });
   }
 
   Future<void> deleteGallery(int galleryId) async {

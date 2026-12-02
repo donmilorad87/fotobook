@@ -827,22 +827,17 @@ npm version patch          # 1.0.0 → 1.0.1  bug fixes
 npm version minor          # 1.0.1 → 1.1.0  new features
 npm version major          # 1.1.0 → 2.0.0  big/breaking API changes the desktop app must follow
 # npm version edits package.json, copies the number into desktop/pubspec.yaml,
-# commits both as "1.0.1" and creates the tag v1.0.1
+# commits both as "Release 1.0.1" and creates the tag v1.0.1
 ```
 
-Then push, one of two ways:
+Then push the bump commit and its tag together:
 
 ```bash
-# A. One after the other: master tests first, deploy only after they are green
-git push origin master
-gh run watch -R donmilorad87/fotobook --exit-status
-git push origin v1.0.1                                 # the tag npm version printed
-
-# B. Both at once: starts the master test run and the release run in parallel
 git push origin master --follow-tags
 ```
 
-The release run always repeats the tests before deploying, so nothing reaches the server untested.
+This starts ONE working run, `🚀 Release v1.0.1`: tests first, deploy only if they all pass. The master run for the
+version-bump commit appears in the list but is skipped (it would test the very same commit a second time).
 
 **If a deploy fails** the site stays in maintenance mode (never half-deployed). Fix the cause, commit, and release
 the next version (`npm version patch`); a tag can never be reused or be lower than an earlier one.

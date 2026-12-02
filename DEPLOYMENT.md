@@ -79,7 +79,7 @@ npm version patch          # 1.0.0 → 1.0.1  bug fixes
 npm version minor          # 1.0.1 → 1.1.0  new features
 npm version major          # 1.1.0 → 2.0.0  big/breaking API changes the desktop app must follow
 # npm version edits package.json, copies the number into desktop/pubspec.yaml (scripts/sync-app-version.mjs),
-# commits both as "1.1.0" and creates the tag v1.1.0
+# commits both as "Release 1.1.0" and creates the tag v1.1.0
 
 git push origin master --follow-tags     # pushes the bump commit AND the tag
 ```
@@ -87,7 +87,8 @@ git push origin master --follow-tags     # pushes the bump commit AND the tag
 The very first release is `npm version 1.0.0`. No `npm install` is needed for releasing: the `version` hook uses
 only Node itself (the root `package.json`'s one dev dependency, Playwright, is for the E2E tests). `npm version` refuses to run with uncommitted changes — commit or stash them first.
 
-This starts two runs: `✅ master: 1.1.0` (tests only) and `🚀 Release v1.1.0` (tests, release check, bundle, deploy).
+This starts one working run, `🚀 Release v1.1.0` (tests, release check, bundle, deploy). The master run for the
+version-bump commit (`Release 1.1.0`) shows up as skipped: the release run tests that same commit.
 The deploy also writes the version into `ASSETS_VERSION` on the server, so browsers fetch fresh assets.
 
 | Rule | Example of a rejected tag |
@@ -100,6 +101,15 @@ The deploy also writes the version into `ASSETS_VERSION` on the server, so brows
 
 Other root commands: `npm test` (web unit and feature tests in the local container), `npm run test:desktop`
 (Flutter tests), `npm run test:ci` (release-rule and `npm version` tests), `npm run test:e2e` (Playwright, see below).
+
+### Desktop app downloads
+
+Every release tag also builds the desktop app on GitHub's Linux, Windows and macOS machines and attaches three files
+to the GitHub release: `fotobook-linux-x64.tar.gz`, `fotobook-windows-x64.zip`, `fotobook-macos.zip`. The site's
+Download page links to `https://github.com/donmilorad87/fotobook/releases/latest/download/<file>`, so it always
+serves the newest build without storing anything on the web server. The web deploy does not wait for these builds;
+if one system fails to build, the other two are still published. The apps are not code-signed, so Windows and macOS
+ask the user to confirm the first start (the Download page explains how).
 
 ### Tests that gate a deploy
 

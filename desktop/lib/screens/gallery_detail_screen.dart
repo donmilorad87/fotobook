@@ -4,7 +4,6 @@ import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 import 'package:file_picker/file_picker.dart';
 
-import '../services/api_service.dart';
 import '../state/app_state.dart';
 import '../models/gallery.dart';
 import '../models/picture.dart';
@@ -24,11 +23,7 @@ class GalleryDetailScreen extends StatefulWidget {
 
 class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
   bool _isLoading = true;
-  bool _isSubmitting = false;
   bool _isAddingPictures = false;
-  String _submitStatus = '';
-  int _submitProgress = 0;
-  int _submitTotal = 0;
 
   @override
   void initState() {
@@ -39,7 +34,7 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
   Future<void> _loadGallery() async {
     setState(() => _isLoading = true);
     await context.read<AppState>().selectGallery(widget.galleryId);
-    setState(() => _isLoading = false);
+    if (mounted) setState(() => _isLoading = false);
   }
 
   Future<void> _submitGallery() async {
@@ -67,56 +62,17 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
       return;
     }
 
-    setState(() {
-      _isSubmitting = true;
-      _submitStatus = 'Starting...';
-      _submitProgress = 0;
-      _submitTotal = 0;
-    });
+    // The upload belongs to the app, not to this screen: it goes on if the user leaves, and its progress or
+    // failure is shown from appState.uploads whenever this gallery is opened again.
+    final uploaded = await appState.submitGallery(widget.galleryId);
 
-    try {
-      await appState.submitGallery(
-        widget.galleryId,
-        onProgress: (current, total, status) {
-          setState(() {
-            _submitProgress = current;
-            _submitTotal = total;
-            _submitStatus = status;
-          });
-        },
+    if (uploaded && mounted) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Gallery uploaded successfully!'),
+          backgroundColor: Color(0xFF16A34A),
+        ),
       );
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Gallery uploaded successfully!'),
-            backgroundColor: Color(0xFF16A34A),
-          ),
-        );
-      }
-    } on GoogleTokenExpiredException catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(e.message),
-            backgroundColor: const Color(0xFFDC2626),
-            duration: const Duration(seconds: 8),
-          ),
-        );
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error: ${e.toString()}'),
-            backgroundColor: const Color(0xFFDC2626),
-          ),
-        );
-      }
-    } finally {
-      if (mounted) {
-        setState(() => _isSubmitting = false);
-      }
     }
   }
 
@@ -279,12 +235,14 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
               final gallery = appState.selectedGallery;
               if (gallery == null) return const SizedBox.shrink();
 
+              final isSubmitting = appState.uploads.progressFor(gallery.id) != null;
+
               return Row(
                 children: [
                   // Add Pictures button (only for local galleries)
                   if (!gallery.isSubmitted)
                     TextButton.icon(
-                      onPressed: _isAddingPictures || _isSubmitting
+                      onPressed: _isAddingPictures || isSubmitting
                           ? null
                           : _addPictures,
                       icon: _isAddingPictures
@@ -300,7 +258,7 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
                   // Upload button (only for local galleries)
                   if (!gallery.isSubmitted)
                     TextButton.icon(
-                      onPressed: _isSubmitting || _isAddingPictures
+                      onPressed: isSubmitting || _isAddingPictures
                           ? null
                           : _submitGallery,
                       icon: const Icon(Icons.cloud_upload_outlined),
@@ -308,7 +266,7 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
                     ),
                   const SizedBox(width: 8),
                   IconButton(
-                    onPressed: _deleteGallery,
+                    onPressed: isSubmitting ? null : _deleteGallery,
                     icon: const Icon(Icons.delete_outline),
                     tooltip: 'Delete gallery',
                   ),
@@ -328,6 +286,9 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
                     child: Text('Gallery not found'),
                   );
                 }
+
+                final upload = appState.uploads.progressFor(gallery.id);
+                final uploadError = appState.uploads.errorFor(gallery.id);
 
                 return Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -364,8 +325,22 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
                       ),
                     ),
 
+                    // Why the last upload failed (stays until dismissed or retried)
+                    if (uploadError != null)
+                      MaterialBanner(
+                        backgroundColor: const Color(0xFFFEF2F2),
+                        leading: const Icon(Icons.error_outline, color: Color(0xFFDC2626)),
+                        content: Text('Upload failed: $uploadError'),
+                        actions: [
+                          TextButton(
+                            onPressed: () => appState.uploads.dismissError(gallery.id),
+                            child: const Text('Dismiss'),
+                          ),
+                        ],
+                      ),
+
                     // Upload progress
-                    if (_isSubmitting)
+                    if (upload != null)
                       Container(
                         padding: const EdgeInsets.all(16),
                         decoration: const BoxDecoration(
@@ -389,25 +364,25 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
-                                    _submitStatus,
+                                    upload.status,
                                     style: const TextStyle(
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
                                 ),
-                                if (_submitTotal > 0)
+                                if (upload.total > 0)
                                   Text(
-                                    '$_submitProgress / $_submitTotal',
+                                    '${upload.current} / ${upload.total}',
                                     style: const TextStyle(
                                       color: Color(0xFF64748B),
                                     ),
                                   ),
                               ],
                             ),
-                            if (_submitTotal > 0) ...[
+                            if (upload.total > 0) ...[
                               const SizedBox(height: 8),
                               LinearProgressIndicator(
-                                value: _submitProgress / _submitTotal,
+                                value: upload.current / upload.total,
                                 backgroundColor: const Color(0xFFBFDBFE),
                               ),
                             ],
@@ -420,7 +395,7 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
                       child: _PicturesGrid(
                         gallery: gallery,
                         onPictureTap: _openLightbox,
-                        onPictureDelete: gallery.isSubmitted ? null : _deletePicture,
+                        onPictureDelete: gallery.isSubmitted || upload != null ? null : _deletePicture,
                       ),
                     ),
                   ],
@@ -625,7 +600,7 @@ class _PictureCardState extends State<_PictureCard> {
                 ),
 
                 // Delete button (top-right, only when hovered and deletable)
-                if (widget.onDelete != null && _isHovered)
+                if (widget.onDelete != null)
                   Positioned(
                     top: 4,
                     right: 4,

@@ -1,0 +1,23 @@
+@use '../variables' as *;
+
+// "First start" notes under the download buttons
+.download-notes {
+    margin-top: $spacing-4;
+    padding: $spacing-4;
+    text-align: left;
+    font-size: 0.875rem;
+    line-height: 1.7;
+    color: $color-gray-600;
+    background-color: $color-gray-50;
+    border-radius: $radius-lg;
+
+    h3 {
+        margin-bottom: $spacing-4;
+        font-size: 1rem;
+    }
+
+    ul {
+        margin-top: $spacing-4;
+        padding-left: 1.25rem;
+    }
+}

@@ -254,8 +254,11 @@ class ApiService {
   }
 }
 
-/// How many pictures are compressed or uploaded at the same time.
-const int parallelUploads = 4;
+/// How many pictures are uploaded at the same time: a batch of 10 is always in flight until none are left.
+const int parallelUploads = 10;
+
+/// How many pictures are compressed at the same time (each one is held decoded in memory, so fewer than uploads).
+const int parallelCompressions = 4;
 
 /// Runs task(0) … task(count - 1), at most [concurrency] at the same time.
 /// The first failure fails the run; tasks already running finish, no new one starts.

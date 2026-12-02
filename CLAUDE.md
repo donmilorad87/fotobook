@@ -381,7 +381,7 @@ flutter test --coverage
 The `original_filename` (web) and `file_name` (desktop) are the KEY for matching orders to local files. These must be preserved exactly during upload.
 
 ### Image Compression
-Desktop shrinks pictures so the longer side is at most 800px and saves them as JPEG at 60% quality before upload (4 at a time). Original files remain untouched on disk.
+Desktop shrinks pictures so the longer side is at most 800px and saves them as JPEG at 60% quality before upload; 10 pictures are uploaded at the same time. Original files remain untouched on disk.
 
 ### Gallery Slug Generation
 Auto-generated from name + 6 random characters: `"Wedding 2024"` → `"wedding-2024-abc123"`

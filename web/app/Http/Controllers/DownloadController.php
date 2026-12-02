@@ -7,6 +7,18 @@ use Illuminate\View\View;
 class DownloadController extends Controller
 {
     /**
+     * The release workflow attaches the desktop builds to every GitHub release under these fixed names,
+     * so "latest" always serves the newest build.
+     */
+    private const RELEASES_URL = 'https://github.com/donmilorad87/fotobook/releases/latest/download/';
+
+    private const FILES = [
+        'windows' => 'fotobook-windows-x64.zip',
+        'macos' => 'fotobook-macos.zip',
+        'linux' => 'fotobook-linux-x64.tar.gz',
+    ];
+
+    /**
      * Show the desktop app download page.
      */
     public function index(): View
@@ -17,6 +29,7 @@ class DownloadController extends Controller
 
         return view('download.index', [
             'detectedOS' => $os,
+            'downloads' => array_map(fn (string $file) => self::RELEASES_URL.$file, self::FILES),
         ]);
     }
 
