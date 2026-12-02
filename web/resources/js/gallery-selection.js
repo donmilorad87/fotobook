@@ -193,8 +193,15 @@ class GallerySelection {
 
             if (response.ok) {
                 const data = await response.json();
+                const submitted = {
+                    count: selectedIds.length,
+                    email: clientEmail,
+                    emailSent: data.email_sent === true,
+                    submittedAt: new Date().toISOString(),
+                };
+                saveSubmittedSelection(gallerySlug, submitted);
                 this.clearSelection();
-                return { emailSent: data.email_sent === true };
+                return submitted;
             } else {
                 const data = await response.json();
                 alert(data.message || 'Failed to submit selection.');
@@ -216,11 +223,37 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 });
 
+const SUBMITTED_KEY_PREFIX = 'fotobook_submitted_';
+
 /**
- * Info message at the top of the gallery page; it stays until the page is left.
+ * The last selection this visitor submitted for the gallery, or null. It is kept in localStorage so the
+ * confirmation is still on the page when the visitor reloads it or comes back later.
+ */
+function loadSubmittedSelection(gallerySlug) {
+    try {
+        const saved = JSON.parse(localStorage.getItem(SUBMITTED_KEY_PREFIX + gallerySlug));
+        const isValid = saved !== null && Number.isInteger(saved.count) && typeof saved.submittedAt === 'string';
+        return isValid ? saved : null;
+    } catch (error) {
+        console.error('Could not read the submitted selection:', error);
+        return null;
+    }
+}
+
+function saveSubmittedSelection(gallerySlug, submitted) {
+    try {
+        localStorage.setItem(SUBMITTED_KEY_PREFIX + gallerySlug, JSON.stringify(submitted));
+    } catch (error) {
+        // Private mode or full storage: the message is still shown now, only not after a reload.
+        console.error('Could not remember the submitted selection:', error);
+    }
+}
+
+/**
+ * Info message at the top of the gallery page.
  * Built with textContent: the email address is whatever the visitor typed.
  */
-function showSubmitSuccess(emailSent, clientEmail) {
+function showSubmitSuccess(submitted) {
     const content = document.querySelector('.public-content');
     if (!content) {
         return;
@@ -232,18 +265,32 @@ function showSubmitSuccess(emailSent, clientEmail) {
     message.className = 'alert alert-success submit-success';
     message.setAttribute('role', 'status');
 
+    const submittedAt = new Date(submitted.submittedAt);
+    const when = Number.isNaN(submittedAt.getTime())
+        ? ''
+        : ` on ${submittedAt.toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })}`;
+    const pictures = submitted.count === 1 ? '1 picture' : `${submitted.count} pictures`;
+
     const title = document.createElement('strong');
-    title.textContent = 'Your selection was submitted successfully. ';
+    title.textContent = `Your selection of ${pictures} was successfully submitted${when}. `;
     message.append(
         title,
-        emailSent
-            ? `We sent a confirmation with your full order to ${clientEmail}.`
+        submitted.emailSent
+            ? `We sent a confirmation with your full order to ${submitted.email}.`
             : 'We could not send the confirmation email, but the photographer received your order.',
     );
 
     content.prepend(message);
-    message.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
+
+// Show the confirmation of an earlier submission again
+document.addEventListener('DOMContentLoaded', () => {
+    const gallerySlug = document.querySelector('.gallery-grid[data-gallery-slug]')?.dataset.gallerySlug;
+    const submitted = gallerySlug ? loadSubmittedSelection(gallerySlug) : null;
+    if (submitted) {
+        showSubmitSuccess(submitted);
+    }
+});
 
 // Handle submit form
 document.addEventListener('DOMContentLoaded', () => {
@@ -280,7 +327,8 @@ document.addEventListener('DOMContentLoaded', () => {
             submitForm.reset();
             submitBtn.disabled = false;
             submitBtn.textContent = 'Submit Selection';
-            showSubmitSuccess(success.emailSent, clientEmail);
+            showSubmitSuccess(success);
+            document.querySelector('.submit-success')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
         } else {
             submitBtn.disabled = false;
             submitBtn.textContent = 'Submit Selection';

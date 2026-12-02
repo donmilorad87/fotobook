@@ -23,7 +23,7 @@ class GalleryController extends Controller
         $user = $request->user();
 
         $galleries = $user->galleries()
-            ->select(['id', 'name', 'slug', 'google_drive_folder_id', 'local_gallery_id', 'created_at'])
+            ->select(['id', 'name', 'slug', 'google_drive_folder_id', 'local_gallery_id', 'device_name', 'created_at'])
             ->withCount('pictures')
             ->get();
 
@@ -34,6 +34,7 @@ class GalleryController extends Controller
                 'slug' => $g->slug,
                 'google_drive_folder_id' => $g->google_drive_folder_id,
                 'local_gallery_id' => $g->local_gallery_id,
+                'device_name' => $g->device_name,
                 'picture_count' => $g->pictures_count,
                 'created_at' => $g->created_at->toIso8601String(),
             ])->toArray(),

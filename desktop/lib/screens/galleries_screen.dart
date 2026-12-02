@@ -1,8 +1,11 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../state/app_state.dart';
 import '../models/gallery.dart';
+import '../models/remote_gallery.dart';
 import 'gallery_detail_screen.dart';
 import 'import_gallery_screen.dart';
 import 'process_order_screen.dart';
@@ -172,8 +175,10 @@ class GalleriesScreen extends StatelessWidget {
                       const Spacer(),
                       Consumer<AppState>(
                         builder: (context, appState, _) {
+                          final onOtherDevices = appState.remoteGalleries.length;
                           return Text(
-                            '${appState.galleries.length} galleries',
+                            '${appState.galleries.length} galleries'
+                            '${onOtherDevices > 0 ? ' · $onOtherDevices not on this computer' : ''}',
                             style: const TextStyle(
                               color: Color(0xFF64748B),
                             ),
@@ -188,7 +193,7 @@ class GalleriesScreen extends StatelessWidget {
                 Expanded(
                   child: Consumer<AppState>(
                     builder: (context, appState, _) {
-                      if (appState.galleries.isEmpty) {
+                      if (appState.galleries.isEmpty && appState.remoteGalleries.isEmpty) {
                         return Center(
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
@@ -232,8 +237,15 @@ class GalleriesScreen extends StatelessWidget {
 
                       return ListView.builder(
                         padding: const EdgeInsets.all(24),
-                        itemCount: appState.galleries.length,
+                        itemCount: appState.galleries.length + appState.remoteGalleries.length,
                         itemBuilder: (context, index) {
+                          // Local galleries first, then the ones that only exist on the server.
+                          if (index >= appState.galleries.length) {
+                            return _RemoteGalleryCard(
+                              gallery: appState.remoteGalleries[index - appState.galleries.length],
+                              thisDevice: Platform.localHostname,
+                            );
+                          }
                           final gallery = appState.galleries[index];
                           return _GalleryCard(
                             gallery: gallery,
@@ -294,6 +306,105 @@ class _SidebarButton extends StatelessWidget {
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+}
+
+/// A gallery that is on the server but not in this app: listed for information, cannot be opened.
+class _RemoteGalleryCard extends StatelessWidget {
+  final RemoteGallery gallery;
+  final String thisDevice;
+
+  const _RemoteGalleryCard({
+    required this.gallery,
+    required this.thisDevice,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      color: const Color(0xFFF8FAFC),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF1F5F9),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: const Icon(
+                Icons.devices_other,
+                color: Color(0xFF64748B),
+              ),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    gallery.name,
+                    style: const TextStyle(
+                      fontSize: 16,
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    '${gallery.pictureCount} photos',
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF64748B),
+                    ),
+                  ),
+                  const SizedBox(height: 4),
+                  Text(
+                    gallery.info(thisDevice),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF475569),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 4,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFFE2E8F0),
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Icon(
+                    Icons.computer,
+                    size: 14,
+                    color: Color(0xFF334155),
+                  ),
+                  const SizedBox(width: 4),
+                  Text(
+                    gallery.label(thisDevice),
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w500,
+                      color: Color(0xFF334155),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ),
     );

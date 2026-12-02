@@ -16,7 +16,7 @@ class SelectionSubmitted extends Mailable
 
     public function envelope(): Envelope
     {
-        return new Envelope(subject: 'Your photo selection for '.$this->order->gallery->name);
+        return new Envelope(subject: 'Your selection was submitted on '.config('app.name').': '.$this->order->gallery->name);
     }
 
     public function content(): Content
@@ -24,7 +24,7 @@ class SelectionSubmitted extends Mailable
         return new Content(
             view: 'emails.selection-submitted',
             with: [
-                'filenames' => $this->order->selectedPictures->sortBy('order_index')->pluck('original_filename'),
+                'pictures' => $this->order->selectedPictures->sortBy('order_index')->values(),
             ],
         );
     }

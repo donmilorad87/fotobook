@@ -55,7 +55,12 @@ class SelectionConfirmationEmailTest extends TestCase
 
         Mail::assertSent(SelectionSubmitted::class, function (SelectionSubmitted $mail) {
             $mail->assertHasTo('jane@example.com');
-            $mail->assertHasSubject('Your photo selection for Wedding 2024');
+            $mail->assertHasSubject('Your selection was submitted on '.config('app.name').': Wedding 2024');
+            $mail->assertSeeInHtml('Your selection was submitted on '.config('app.name'));
+            // A small preview of every selected picture, straight from Google Drive.
+            $mail->assertSeeInHtml('src="https://lh3.googleusercontent.com/d/file-0=w160-h160-c"', false);
+            $mail->assertSeeInHtml('src="https://lh3.googleusercontent.com/d/file-1=w160-h160-c"', false);
+            $mail->assertDontSeeInHtml('file-2=');
             $mail->assertSeeInHtml('Jane Smith');
             $mail->assertSeeInHtml('2 pictures');
             // The full order, in gallery order, without the pictures that were not selected.

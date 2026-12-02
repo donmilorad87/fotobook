@@ -1,9 +1,11 @@
 import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:path/path.dart' as path;
 
 import '../database/database_service.dart';
 import '../models/gallery.dart';
 import '../models/picture.dart';
+import '../models/remote_gallery.dart';
 import 'api_service.dart';
 import 'image_service.dart';
 
@@ -243,35 +245,33 @@ class GalleryService {
     return (await _databaseService.galleries.getByIdWithPictures(galleryId))!;
   }
 
-  /// Syncs local galleries with the web server.
-  /// Removes local galleries that have been deleted on the server.
-  /// Returns the number of galleries removed.
-  Future<int> syncGalleries(int userId) async {
+  /// Syncs local galleries with the web server: removes local galleries that were deleted on the server.
+  /// Returns the server's galleries that have no copy in this app (uploaded from another computer).
+  /// When the server cannot be reached nothing is removed and the list is empty.
+  Future<List<RemoteGallery>> syncGalleries(int userId) async {
     try {
-      // Get galleries from web server
       final webGalleries = await _apiService.getGalleries();
-      final webGalleryIds = webGalleries
-          .map((g) => g['id'] as int)
-          .toSet();
+      final webGalleryIds = webGalleries.map((g) => g['id'] as int).toSet();
 
-      // Get local submitted galleries
       final localGalleries = await _databaseService.galleries.getSubmittedForUser(userId);
+      final keptWebGalleryIds = <int>{};
 
-      int removedCount = 0;
-
-      // Remove local galleries that no longer exist on server
       for (final localGallery in localGalleries) {
-        if (localGallery.webGalleryId != null &&
-            !webGalleryIds.contains(localGallery.webGalleryId)) {
+        final webGalleryId = localGallery.webGalleryId;
+        if (webGalleryId == null) continue;
+
+        if (webGalleryIds.contains(webGalleryId)) {
+          keptWebGalleryIds.add(webGalleryId);
+        } else {
+          // Deleted on the server: remove the local entry (never the files on disk).
           await _databaseService.galleries.delete(localGallery.id);
-          removedCount++;
         }
       }
 
-      return removedCount;
+      return galleriesNotOnThisDevice(webGalleries, keptWebGalleryIds);
     } catch (e) {
-      // If sync fails (e.g., network error), just return 0
-      return 0;
+      debugPrint('Gallery sync failed, continuing with local data: $e');
+      return [];
     }
   }
 }

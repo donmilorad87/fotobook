@@ -56,6 +56,17 @@ class Picture extends Model
     }
 
     /**
+     * Small square preview straight from Google Drive (the files are public), for places that cannot run
+     * the gallery's JavaScript loader, such as emails. Null while the picture has no Drive file.
+     */
+    public function getThumbnailUrlAttribute(): ?string
+    {
+        $fileId = $this->file_id;
+
+        return $fileId === null ? null : 'https://lh3.googleusercontent.com/d/'.rawurlencode($fileId).'=w160-h160-c';
+    }
+
+    /**
      * Get the display URL for this picture.
      * Returns placeholder - actual images loaded via JS from Google Drive API.
      */

@@ -5,6 +5,7 @@ import 'upload_tracker.dart';
 import '../models/user.dart';
 import '../models/gallery.dart';
 import '../models/order.dart';
+import '../models/remote_gallery.dart';
 import '../services/api_service.dart';
 import '../services/auth_service.dart';
 import '../services/backend_url.dart';
@@ -23,6 +24,7 @@ class AppState extends ChangeNotifier {
   String? _error;
   String? _sessionMessage;
   List<Gallery> _galleries = [];
+  List<RemoteGallery> _remoteGalleries = [];
   Gallery? _selectedGallery;
   Order? _currentOrder;
   List<MatchedFile>? _matchedFiles;
@@ -51,6 +53,9 @@ class AppState extends ChangeNotifier {
   /// Why the user was sent back to the login screen; null after a normal logout or a successful login.
   String? get sessionMessage => _sessionMessage;
   List<Gallery> get galleries => _galleries;
+
+  /// Galleries on the server that are not in this app (uploaded from another computer).
+  List<RemoteGallery> get remoteGalleries => _remoteGalleries;
   Gallery? get selectedGallery => _selectedGallery;
   Order? get currentOrder => _currentOrder;
   List<MatchedFile>? get matchedFiles => _matchedFiles;
@@ -150,6 +155,7 @@ class AppState extends ChangeNotifier {
   void expireSession() {
     assert(sessionExpiredMessage.isNotEmpty);
     _sessionMessage = sessionExpiredMessage;
+    _remoteGalleries = [];
     _selectedGallery = null;
     _currentOrder = null;
     _matchedFiles = null;
@@ -166,6 +172,7 @@ class AppState extends ChangeNotifier {
     try {
       await _authService.logout();
       _galleries = [];
+      _remoteGalleries = [];
       _selectedGallery = null;
       _currentOrder = null;
       _matchedFiles = null;
@@ -188,7 +195,7 @@ class AppState extends ChangeNotifier {
 
     try {
       // Sync with server first (removes locally deleted galleries)
-      await syncGalleries();
+      _remoteGalleries = await syncGalleries();
       // The sync can find out that the saved login is no longer valid (see [expireSession]).
       if (currentUser == null) return;
 
@@ -201,17 +208,13 @@ class AppState extends ChangeNotifier {
     }
   }
 
-  /// Sync local galleries with the web server.
-  /// Removes local galleries that have been deleted on the server.
-  Future<int> syncGalleries() async {
-    if (currentUser == null) return 0;
+  /// Sync local galleries with the web server: removes local galleries that were deleted on the server
+  /// and returns the server's galleries that are not in this app.
+  Future<List<RemoteGallery>> syncGalleries() async {
+    final user = currentUser;
+    if (user == null) return [];
 
-    try {
-      return await _galleryService.syncGalleries(currentUser!.id);
-    } catch (e) {
-      // Sync failure is not critical - just continue with local data
-      return 0;
-    }
+    return _galleryService.syncGalleries(user.id);
   }
 
   Future<void> selectGallery(int galleryId) async {
