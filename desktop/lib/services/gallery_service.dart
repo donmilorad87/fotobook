@@ -121,29 +121,25 @@ class GalleryService {
     final tempDir = await _imageService.createTempCompressedDir(gallery.name);
 
     try {
-      // Compress images
-      final compressedFiles = <File>[];
-      for (int i = 0; i < pictures.length; i++) {
+      // Compress images, several at a time; the list keeps the pictures' order
+      final compressedFiles = List<File?>.filled(pictures.length, null);
+      var compressed = 0;
+      await runPooled(pictures.length, parallelUploads, (i) async {
         final picture = pictures[i];
-        onProgress?.call(i + 1, pictures.length, 'Compressing: ${picture.fileName}');
-
         final sourceFile = File(picture.filePath);
         if (!await sourceFile.exists()) {
           throw Exception('Source file not found: ${picture.filePath}');
         }
 
-        final compressedFile = await _imageService.compressImage(
-          sourceFile,
-          tempDir.path,
-        );
-        compressedFiles.add(compressedFile);
-      }
+        compressedFiles[i] = await _imageService.compressImage(sourceFile, tempDir.path);
+        onProgress?.call(++compressed, pictures.length, 'Compressing: ${picture.fileName}');
+      });
 
       // Upload to web with per-image progress
       // Pass local gallery ID for automatic order matching
       final response = await _apiService.uploadGalleryWithProgress(
         name: gallery.name,
-        images: compressedFiles,
+        images: compressedFiles.cast<File>(),
         localGalleryId: galleryId,
         onProgress: (uploaded, total) {
           onProgress?.call(uploaded, total, 'Uploading $uploaded of $total');

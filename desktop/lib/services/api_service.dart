@@ -179,18 +179,17 @@ class ApiService {
 
     final galleryId = createResult['gallery_id'] as int;
 
-    // Step 2: Upload each image
-    for (int i = 0; i < images.length; i++) {
+    // Step 2: Upload the images, several at a time (image_index keeps their order on the server)
+    var uploaded = 0;
+    await runPooled(totalImages, parallelUploads, (i) async {
       await uploadGalleryImage(
         galleryId: galleryId,
         image: images[i],
         totalImages: totalImages,
         imageIndex: i,
       );
-
-      // Report progress after each upload
-      onProgress(i + 1, totalImages);
-    }
+      onProgress(++uploaded, totalImages);
+    });
 
     // Step 3: Finalize and return gallery info
     return await finalizeGallery(galleryId);
@@ -253,4 +252,30 @@ class ApiService {
 
     throw ApiException(message as String, statusCode: response.statusCode, errorCode: errorCode);
   }
+}
+
+/// How many pictures are compressed or uploaded at the same time.
+const int parallelUploads = 4;
+
+/// Runs task(0) … task(count - 1), at most [concurrency] at the same time.
+/// The first failure fails the run; tasks already running finish, no new one starts.
+Future<void> runPooled(int count, int concurrency, Future<void> Function(int index) task) async {
+  assert(count >= 0);
+  assert(concurrency > 0);
+  var next = 0;
+  var failed = false;
+
+  Future<void> worker() async {
+    while (!failed && next < count) {
+      final index = next++;
+      try {
+        await task(index);
+      } catch (_) {
+        failed = true;
+        rethrow;
+      }
+    }
+  }
+
+  await Future.wait(List.generate(concurrency, (_) => worker()), eagerError: true);
 }

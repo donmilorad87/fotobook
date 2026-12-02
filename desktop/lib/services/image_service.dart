@@ -1,6 +1,8 @@
 import 'dart:io';
+import 'dart:typed_data';
 import 'dart:ui' as ui;
 import 'package:flutter/foundation.dart';
+import 'package:image/image.dart' as img;
 import 'package:path/path.dart' as path;
 
 class ImageInfo {
@@ -16,9 +18,9 @@ class ImageInfo {
 }
 
 class ImageService {
-  static const int _maxWidth = 1920;
-  static const int _maxHeight = 1080;
-  static const int _quality = 75;
+  static const int _maxWidth = 800; // longer side at most 800px: these are previews, never the originals
+  static const int _maxHeight = 800;
+  static const int _quality = 60;
 
   Future<ImageInfo> getImageInfo(File file) async {
     final bytes = await file.readAsBytes();
@@ -60,9 +62,6 @@ class ImageService {
       return outputFile;
     }
 
-    // For actual compression, we need to use platform-specific methods
-    // Since flutter_image_compress may not work on all desktop platforms,
-    // we'll use a fallback approach
     final compressedBytes = await _compressImageBytes(bytes, targetWidth, targetHeight);
 
     final fileName = path.basename(sourceFile.path);
@@ -87,13 +86,16 @@ class ImageService {
     final frame = await codec.getNextFrame();
     final image = frame.image;
 
-    // Encode as PNG (JPEG encoding requires native plugins)
-    final byteData = await image.toByteData(format: ui.ImageByteFormat.png);
-    if (byteData == null) {
-      throw Exception('Failed to encode image');
+    final rgba = await image.toByteData(format: ui.ImageByteFormat.rawRgba);
+    final width = image.width;
+    final height = image.height;
+    image.dispose(); // free the decoded pixels now: several pictures are processed at once
+    if (rgba == null) {
+      throw Exception('Failed to read image pixels');
     }
 
-    return byteData.buffer.asUint8List();
+    // Encoded in a background isolate so the window stays responsive.
+    return compute(_encodeJpeg, (rgba.buffer, width, height));
   }
 
   Future<Directory> createTempCompressedDir(String galleryName) async {
@@ -110,4 +112,13 @@ class ImageService {
       await dir.delete(recursive: true);
     }
   }
+}
+
+/// JPEG (a photo is several times smaller than as PNG, so it uploads that much faster).
+Uint8List _encodeJpeg((ByteBuffer, int, int) pixels) {
+  final (rgba, width, height) = pixels;
+  assert(width > 0 && height > 0);
+  assert(rgba.lengthInBytes == width * height * 4);
+  final image = img.Image.fromBytes(width: width, height: height, bytes: rgba, numChannels: 4);
+  return img.encodeJpg(image, quality: ImageService._quality);
 }

@@ -1171,7 +1171,7 @@ Future<String?> pickSaveLocation(String suggestedName) async {
 
 ```dart
 class ImageService {
-  static const maxWidth = 1920;
+  static const maxWidth = 800;
   static const maxHeight = 1080;
 
   Future<File> compressImage(

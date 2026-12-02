@@ -326,7 +326,7 @@ Ensure:
 
 ### What Happens During Upload
 
-1. Images are compressed (max 1920x1080, optimized quality)
+1. Images are compressed (longer side at most 800px, JPEG quality 60)
 2. Compressed images sent to web server
 3. Web server uploads to Google Drive
 4. Original files remain untouched

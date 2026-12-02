@@ -27,13 +27,12 @@ dependencies:
   desktop_drop: ^0.5.0
 
   # Image compression
-  flutter_image_compress: ^2.3.0
-
   # ZIP archive creation
   archive: ^4.0.0
 
   # State management
   provider: ^6.1.2
+  image: ^4.13.1
 
 
 dev_dependencies:

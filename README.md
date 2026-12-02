@@ -233,7 +233,7 @@ A cross-platform desktop application (Windows, macOS, Linux) for:
 │  │   ├── api_service.dart      HTTP client for web API                      │
 │  │   ├── auth_service.dart     Login, logout, session management            │
 │  │   ├── file_service.dart     File picking, folder scanning                │
-│  │   ├── image_service.dart    Image compression (1920x1080 @ 75%)          │
+│  │   ├── image_service.dart    Image compression (max 800px @ 60%)          │
 │  │   ├── gallery_service.dart  Import, submit, delete galleries             │
 │  │   └── order_service.dart    Load JSON, match files, create ZIP           │
 │  │                                                                          │
@@ -801,30 +801,51 @@ docker compose down
 docker compose down -v
 ```
 
-### Production Deployment
+### Push and Deploy (GitHub Actions)
 
-1. **Update environment variables**
-   ```env
-   APP_ENV=production
-   APP_DEBUG=false
-   ```
+Production is https://fotobook.blazingsun.space. Nothing is deployed by hand: GitHub Actions tests every push and
+deploys every version tag. Full details are in [DEPLOYMENT.md](DEPLOYMENT.md).
 
-2. **Build optimized containers**
-   ```bash
-   docker compose build
-   ```
+| You push | GitHub runs | Deploys? |
+|---|---|---|
+| a commit to `master` | tests (PHPUnit, Playwright E2E, Flutter, lint) | no |
+| a version tag `vX.Y.Z` | the same tests, release check, bundle, deploy | yes, only if every test passed |
 
-3. **Run migrations**
-   ```bash
-   docker compose exec app php artisan migrate --force
-   ```
+**1. Push your work (tests only)**
 
-4. **Optimize Laravel**
-   ```bash
-   docker compose exec app php artisan config:cache
-   docker compose exec app php artisan route:cache
-   docker compose exec app php artisan view:cache
-   ```
+```bash
+git add -A
+git commit -m "What changed"
+git push origin master
+gh run watch -R donmilorad87/fotobook --exit-status    # wait until it is green
+```
+
+**2. Release (tests + deploy)** — on an up-to-date `master` with nothing uncommitted:
+
+```bash
+npm version patch          # 1.0.0 → 1.0.1  bug fixes
+npm version minor          # 1.0.1 → 1.1.0  new features
+npm version major          # 1.1.0 → 2.0.0  big/breaking API changes the desktop app must follow
+# npm version edits package.json, copies the number into desktop/pubspec.yaml,
+# commits both as "1.0.1" and creates the tag v1.0.1
+```
+
+Then push, one of two ways:
+
+```bash
+# A. One after the other: master tests first, deploy only after they are green
+git push origin master
+gh run watch -R donmilorad87/fotobook --exit-status
+git push origin v1.0.1                                 # the tag npm version printed
+
+# B. Both at once: starts the master test run and the release run in parallel
+git push origin master --follow-tags
+```
+
+The release run always repeats the tests before deploying, so nothing reaches the server untested.
+
+**If a deploy fails** the site stays in maintenance mode (never half-deployed). Fix the cause, commit, and release
+the next version (`npm version patch`); a tag can never be reused or be lower than an earlier one.
 
 ### Building Desktop App with Docker
 
