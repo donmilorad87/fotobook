@@ -2,3 +2,13 @@
 
 # Auto Claude data directory
 .auto-claude/
+
+# Deploy artifacts (scripts/build-release.sh, scripts/deploy.sh) and CI logs
+release/
+release.tar.gz
+rsync.log
+*.ci.log
+
+# Private deployment notes (never commit)
+/deploy.md
+/deploy/production.env

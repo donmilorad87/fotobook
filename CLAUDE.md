@@ -515,6 +515,16 @@ VITE_GOOGLE_API_KEY=your_api_key
 
 # Asset versioning for cache busting
 ASSETS_VERSION=1.0.0
+
+# Payments: true = free-plan limits + Stripe (local); false/absent = everything free and unlimited,
+# pricing/checkout/webhook routes answer 404 (production)
+PRICING=true
+
+# Infrastructure switches (config/features.php); both default to false
+# REDIS_ENABLED: true = pictures fetched from Google Drive are cached in Redis; false = no picture cache
+# RABBITMQ_ENABLED: true = image uploads go through RabbitMQ + rabbitmq:upload-worker; false = uploaded inside the request
+REDIS_ENABLED=true
+RABBITMQ_ENABLED=true
 ```
 
 ### Docker (.env in root)

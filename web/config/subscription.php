@@ -3,6 +3,18 @@
 return [
     /*
     |--------------------------------------------------------------------------
+    | Payments switch
+    |--------------------------------------------------------------------------
+    |
+    | true:  free plan with limits, paid plans through Stripe (local development).
+    | false: everything is free and unlimited; pricing, checkout and the Stripe
+    |        webhook answer 404 and no payment link is shown (production).
+    |
+    */
+    'payments_enabled' => (bool) env('PRICING', false),
+
+    /*
+    |--------------------------------------------------------------------------
     | Stripe Configuration
     |--------------------------------------------------------------------------
     */

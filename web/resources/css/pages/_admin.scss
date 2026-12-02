@@ -1,0 +1,68 @@
+@use '../variables' as *;
+
+// Admin portal layout
+.admin__header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: $spacing-4;
+    padding: $spacing-4;
+    background-color: #fff;
+    border-bottom: 1px solid $color-gray-200;
+
+    form {
+        margin: 0 0 0 auto;
+    }
+}
+
+.admin__brand {
+    font-weight: $font-weight-semibold;
+    color: inherit;
+    text-decoration: none;
+}
+
+.admin__nav {
+    display: flex;
+    gap: $spacing-4;
+
+    a[aria-current='page'] {
+        font-weight: $font-weight-semibold;
+        text-decoration: underline;
+    }
+}
+
+.admin__main {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: $spacing-4;
+}
+
+.admin__section {
+    margin-top: $spacing-4;
+}
+
+// Wide tables scroll sideways on small screens instead of breaking the page
+.table-scroll {
+    overflow-x: auto;
+}
+
+// Popup opened by [data-dialog-open] (see app.js)
+.dialog {
+    width: min(900px, calc(100vw - #{$spacing-4} * 2));
+    max-height: 85vh;
+    padding: $spacing-4;
+    border: 1px solid $color-gray-200;
+    border-radius: 12px;
+
+    &::backdrop {
+        background-color: rgba(0, 0, 0, 0.5);
+    }
+}
+
+.dialog__header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: $spacing-4;
+    margin-bottom: $spacing-4;
+}

@@ -13,7 +13,7 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "${DB_PORT:-5432}:5432"
+      - "${BIND_IP:-0.0.0.0}:${DB_PORT:-5432}:5432"
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-fotobook} -d ${DB_DATABASE:-fotobook}"]
       interval: 10s
@@ -37,8 +37,8 @@ services:
       - rabbitmq_data:/var/lib/rabbitmq
       - ./docker/rabbitmq/rabbitmq.conf:/etc/rabbitmq/rabbitmq.conf:ro
     ports:
-      - "${RABBITMQ_PORT:-5672}:5672"
-      - "${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
+      - "${BIND_IP:-0.0.0.0}:${RABBITMQ_PORT:-5672}:5672"
+      - "${BIND_IP:-0.0.0.0}:${RABBITMQ_MANAGEMENT_PORT:-15672}:15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -58,7 +58,7 @@ services:
     volumes:
       - redis_data:/data
     ports:
-      - "${REDIS_PORT:-6379}:6379"
+      - "${BIND_IP:-0.0.0.0}:${REDIS_PORT:-6379}:6379"
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
       interval: 10s
@@ -78,6 +78,9 @@ services:
     container_name: fotobook_app
     restart: unless-stopped
     working_dir: /var/www/html
+    # On every start: apply new migrations and create/update the /adminportal account from web/.env.
+    # php-fpm starts even if that fails, so the reason stays visible in `docker compose logs app`.
+    command: sh -c "php artisan migrate --force && php artisan admin:ensure || echo 'Startup tasks failed - see the error above'; exec php-fpm"
     environment:
       APP_ENV: ${APP_ENV:-production}
       APP_DEBUG: ${APP_DEBUG:-false}
@@ -93,11 +96,6 @@ services:
       CACHE_DRIVER: redis
       SESSION_DRIVER: redis
       QUEUE_CONNECTION: redis
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USER: ${RABBITMQ_USER:-fotobook}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-secret}
-      RABBITMQ_VHOST: ${RABBITMQ_VHOST:-fotobook}
     volumes:
       - ./web:/var/www/html
       - ./web/storage/app/public:/var/www/html/storage/app/public
@@ -119,8 +117,8 @@ services:
     container_name: fotobook_nginx
     restart: unless-stopped
     ports:
-      - "0.0.0.0:80:80"
-      - "0.0.0.0:443:443"
+      - "${BIND_IP:-0.0.0.0}:80:80"
+      - "${BIND_IP:-0.0.0.0}:443:443"
     volumes:
       - ./web:/var/www/html:ro
       - ./docker/nginx/nginx.conf:/etc/nginx/nginx.conf:ro
@@ -188,11 +186,6 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       CACHE_DRIVER: redis
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USER: ${RABBITMQ_USER:-fotobook}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-secret}
-      RABBITMQ_VHOST: ${RABBITMQ_VHOST:-fotobook}
     volumes:
       - ./web:/var/www/html
     depends_on:
@@ -226,11 +219,6 @@ services:
       REDIS_HOST: redis
       REDIS_PORT: 6379
       CACHE_DRIVER: redis
-      RABBITMQ_HOST: rabbitmq
-      RABBITMQ_PORT: 5672
-      RABBITMQ_USER: ${RABBITMQ_USER:-fotobook}
-      RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD:-secret}
-      RABBITMQ_VHOST: ${RABBITMQ_VHOST:-fotobook}
     volumes:
       - ./web:/var/www/html
     depends_on:
@@ -254,7 +242,7 @@ services:
       - dev
     command: sh -c "npm install && npm run dev"
     ports:
-      - "${VITE_PORT:-5173}:5173"
+      - "${BIND_IP:-0.0.0.0}:${VITE_PORT:-5173}:5173"
     volumes:
       - ./web:/var/www/html
     networks:

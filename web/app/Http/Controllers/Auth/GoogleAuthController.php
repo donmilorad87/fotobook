@@ -31,13 +31,15 @@ class GoogleAuthController extends Controller
         return view('google.connect');
     }
 
+    private const DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive';
+
     /**
      * Redirect to Google OAuth.
      */
     public function redirect(): RedirectResponse
     {
         return Socialite::driver('google')
-            ->scopes(['https://www.googleapis.com/auth/drive'])
+            ->scopes([self::DRIVE_SCOPE])
             ->with(['access_type' => 'offline', 'prompt' => 'consent'])
             ->redirect();
     }
@@ -61,6 +63,12 @@ class GoogleAuthController extends Controller
 
         try {
             $googleUser = Socialite::driver('google')->user();
+
+            // Google's consent screen lets people untick Drive; without it every upload fails with 403.
+            if (! in_array(self::DRIVE_SCOPE, $googleUser->approvedScopes, true)) {
+                return redirect()->route('google.connect')
+                    ->with('error', 'Google Drive access was not granted. Connect again and tick the Google Drive box on Google\'s permission screen.');
+            }
 
             $user->update([
                 'google_access_token' => $googleUser->token,

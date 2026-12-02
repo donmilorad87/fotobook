@@ -11,6 +11,9 @@ class DatabaseService {
   static const String _dbName = 'fotobook.db';
 
   Database? _database;
+
+  /// Per-user folder that holds the database; set by [initialize].
+  late final String dataFolder;
   late UserRepository users;
   late GalleryRepository galleries;
   late PictureRepository pictures;
@@ -69,6 +72,8 @@ class DatabaseService {
     if (!await dir.exists()) {
       await dir.create(recursive: true);
     }
+
+    dataFolder = dbFolder;
 
     return path.join(dbFolder, _dbName);
   }

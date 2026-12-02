@@ -97,3 +97,35 @@
         margin-right: $spacing-2;
     }
 }
+
+// Short explanation above or instead of a form (verify email, forgot password)
+.auth-message {
+    margin-bottom: $spacing-5;
+    text-align: center;
+
+    h2 {
+        margin-bottom: $spacing-2;
+        font-size: $font-size-lg;
+    }
+
+    p {
+        margin-bottom: $spacing-5;
+        color: $color-gray-600;
+    }
+}
+
+// A form button that reads as a text link (e.g. "Log out" under the card)
+.auth-link-button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: $color-primary;
+    font: inherit;
+    font-weight: $font-weight-medium;
+    cursor: pointer;
+
+    &:hover,
+    &:focus-visible {
+        text-decoration: underline;
+    }
+}

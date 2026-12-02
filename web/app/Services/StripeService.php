@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Models\Transaction;
 use App\Models\User;
 use Stripe\Checkout\Session;
 use Stripe\Customer;
@@ -176,9 +177,9 @@ class StripeService
     }
 
     /**
-     * Cancel subscription for user immediately.
-     * For one-time payments, this just resets user status (no Stripe subscription to cancel).
-     * Returns true if cancelled, false if not eligible.
+     * Cancel subscription for user immediately with full refund.
+     * Issues a Stripe refund if within cancellation period.
+     * Returns true if cancelled and refunded, false if not eligible.
      */
     public function cancelSubscription(User $user): bool
     {
@@ -192,12 +193,15 @@ class StripeService
             return false;
         }
 
+        $this->refundSubscriptionPayments($user);
+
+        Transaction::createCancellation($user, $user->stripe_last_payment_intent_id);
+
         // Reset user subscription status
-        // Note: For one-time payments, there's no Stripe subscription to cancel
-        // The payment has already been processed - this just removes access
         $user->update([
             'subscription_tier' => 'free',
             'stripe_subscription_id' => null,
+            'stripe_last_payment_intent_id' => null,
             'subscription_ends_at' => null,
             'first_subscription_at' => null,
             'has_purchased_monthly' => false,
@@ -205,6 +209,49 @@ class StripeService
         ]);
 
         return true;
+    }
+
+    /**
+     * Refund every payment of the user's current subscription that has not been refunded yet.
+     * A user can stack several plans before cancelling; cancelling removes all of them, so all are refunded.
+     */
+    private function refundSubscriptionPayments(User $user): void
+    {
+        $alreadyRefunded = $user->transactions()->where('type', 'refund')->pluck('stripe_payment_intent_id');
+
+        $paymentIntentIds = $user->transactions()
+            ->where('type', 'payment')
+            ->where('status', 'succeeded')
+            ->where('created_at', '>=', $user->first_subscription_at)
+            ->pluck('stripe_payment_intent_id')
+            // Payments made before transactions were recorded are only known through this field.
+            ->push($user->stripe_last_payment_intent_id)
+            ->filter()
+            ->unique()
+            ->diff($alreadyRefunded);
+
+        foreach ($paymentIntentIds as $paymentIntentId) {
+            $this->refundPayment($user, $paymentIntentId);
+        }
+    }
+
+    /**
+     * Refund one payment in full and record it. A failure is logged and does not stop the cancellation;
+     * the payment then shows in the admin portal without a matching refund.
+     */
+    public function refundPayment(User $user, string $paymentIntentId): bool
+    {
+        try {
+            $refund = \Stripe\Refund::create(['payment_intent' => $paymentIntentId]);
+            Transaction::createRefund($user, (int) $refund->amount, $paymentIntentId, $refund->id);
+            \Log::info("Refund issued for user {$user->id}, payment_intent: {$paymentIntentId}");
+
+            return true;
+        } catch (\Exception $e) {
+            \Log::error("Failed to issue refund for user {$user->id}, payment_intent {$paymentIntentId}: ".$e->getMessage());
+
+            return false;
+        }
     }
 
     /**
@@ -230,6 +277,11 @@ class StripeService
             return false;
         }
 
+        // The success page can be reloaded: a payment that is already recorded must not extend again.
+        if (Transaction::where('type', 'payment')->where('stripe_payment_intent_id', $session->payment_intent)->exists()) {
+            return true;
+        }
+
         // Calculate days to add based on plan
         $daysToAdd = $plan === 'yearly' ? 365 : 30;
 
@@ -248,6 +300,7 @@ class StripeService
         $updateData = [
             'subscription_tier' => $plan,
             'stripe_customer_id' => $session->customer,
+            'stripe_last_payment_intent_id' => $session->payment_intent,
             'subscription_ends_at' => $newEndDate,
             // Store first subscription date if this is the first purchase
             'first_subscription_at' => $isFirstSubscription ? now() : $user->first_subscription_at,
@@ -263,6 +316,7 @@ class StripeService
         }
 
         $user->update($updateData);
+        Transaction::createPayment($user, $plan, (int) $session->amount_total, (string) $session->payment_intent);
 
         return true;
     }

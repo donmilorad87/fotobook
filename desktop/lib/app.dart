@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import 'state/app_state.dart';
+import 'screens/connect_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/galleries_screen.dart';
 
@@ -68,6 +69,10 @@ class FotobookApp extends StatelessWidget {
                 child: CircularProgressIndicator(),
               ),
             );
+          }
+
+          if (appState.needsBackend) {
+            return const ConnectScreen();
           }
 
           if (appState.isAuthenticated) {

@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -15,7 +16,13 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'google.connected' => \App\Http\Middleware\EnsureGoogleConnected::class,
             'api.token' => \App\Http\Middleware\ApiTokenAuth::class,
+            'payments.enabled' => \App\Http\Middleware\EnsurePaymentsEnabled::class,
         ]);
+
+        // The admin portal has its own login page
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('adminportal', 'adminportal/*')
+            ? route('adminportal.login')
+            : route('login'));
 
         // Exclude Stripe webhook from CSRF verification
         $middleware->validateCsrfTokens(except: [

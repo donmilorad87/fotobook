@@ -31,12 +31,9 @@ class LoginController extends Controller
         if (Auth::attempt($credentials, $request->boolean('remember'))) {
             $request->session()->regenerate();
 
-            // Redirect to Google connect if not connected, otherwise dashboard
-            if (!Auth::user()->isGoogleConnected()) {
-                return redirect()->route('google.connect');
-            }
-
-            return redirect()->intended(route('dashboard'));
+            // Back to the page that asked for login (e.g. the emailed verification link),
+            // otherwise Google connect if not connected, otherwise dashboard.
+            return redirect()->intended(route(Auth::user()->homeRouteName()));
         }
 
         return back()->withErrors([

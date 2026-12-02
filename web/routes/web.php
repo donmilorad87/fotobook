@@ -1,7 +1,12 @@
 <?php
 
+use App\Http\Controllers\Admin\AuthController as AdminAuthController;
+use App\Http\Controllers\Admin\PortalController as AdminPortalController;
+
+use App\Http\Controllers\Auth\EmailVerificationController;
 use App\Http\Controllers\Auth\GoogleAuthController;
 use App\Http\Controllers\Auth\LoginController;
+use App\Http\Controllers\Auth\PasswordResetController;
 use App\Http\Controllers\Auth\RegisterController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DownloadController;
@@ -24,6 +29,21 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'login']);
     Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
     Route::post('/register', [RegisterController::class, 'register']);
+
+    // Forgotten password: email a reset link, then choose a new password from that link
+    Route::get('/forgot-password', [PasswordResetController::class, 'showRequestForm'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetController::class, 'sendResetLink'])->middleware('throttle:5,1')->name('password.email');
+    Route::get('/reset-password/{token}', [PasswordResetController::class, 'showResetForm'])->name('password.reset');
+    Route::post('/reset-password', [PasswordResetController::class, 'reset'])->middleware('throttle:5,1')->name('password.update');
+});
+
+// Email verification (logged in, not verified yet)
+Route::middleware('auth')->group(function () {
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'resend'])
+        ->middleware('throttle:6,1')->name('verification.send');
 });
 
 // Logout (requires auth)
@@ -33,8 +53,8 @@ Route::post('/logout', [LoginController::class, 'logout'])->name('logout')->midd
 Route::get('/gallery/{slug}', [PublicGalleryController::class, 'show'])->name('public.gallery');
 Route::post('/gallery/{slug}/order', [PublicGalleryController::class, 'submitSelection'])->name('public.gallery.order');
 
-// Authenticated routes
-Route::middleware('auth')->group(function () {
+// Authenticated routes (email must be verified)
+Route::middleware(['auth', 'verified'])->group(function () {
     // Google OAuth
     Route::get('/google/connect', [GoogleAuthController::class, 'show'])->name('google.connect');
     Route::get('/google/redirect', [GoogleAuthController::class, 'redirect'])->name('google.redirect');
@@ -65,15 +85,33 @@ Route::middleware('auth')->group(function () {
         Route::put('/profile', [ProfileController::class, 'update'])->name('profile.update');
     });
 
-    // Subscription routes (requires auth but not Google)
-    Route::post('/subscription/checkout', [SubscriptionController::class, 'checkout'])->name('subscription.checkout');
-    Route::get('/subscription/success', [SubscriptionController::class, 'success'])->name('subscription.success');
-    Route::get('/subscription/billing', [SubscriptionController::class, 'billingPortal'])->name('subscription.billing');
-    Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel'])->name('subscription.cancel');
+    // Subscription routes (requires auth but not Google); 404 when PRICING is off
+    Route::middleware('payments.enabled')->group(function () {
+        Route::post('/subscription/checkout', [SubscriptionController::class, 'checkout'])->name('subscription.checkout');
+        Route::get('/subscription/success', [SubscriptionController::class, 'success'])->name('subscription.success');
+        Route::get('/subscription/billing', [SubscriptionController::class, 'billingPortal'])->name('subscription.billing');
+        Route::post('/subscription/cancel', [SubscriptionController::class, 'cancel'])->name('subscription.cancel');
+    });
 });
 
-// Pricing page (public, works for both guests and authenticated users)
-Route::get('/pricing', [SubscriptionController::class, 'pricing'])->name('pricing');
+// Payment routes without login; 404 when PRICING is off
+Route::middleware('payments.enabled')->group(function () {
+    // Pricing page (public, works for both guests and authenticated users)
+    Route::get('/pricing', [SubscriptionController::class, 'pricing'])->name('pricing');
 
-// Stripe webhook (no auth, verified by signature)
-Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])->name('stripe.webhook');
+    // Stripe webhook (no auth, verified by signature)
+    Route::post('/stripe/webhook', [StripeWebhookController::class, 'handle'])->name('stripe.webhook');
+});
+
+// Admin portal (own login, "admin" guard; account comes from ADMIN_USERNAME / ADMIN_PASSWORD via admin:ensure)
+Route::prefix('adminportal')->name('adminportal.')->group(function () {
+    Route::get('/login', [AdminAuthController::class, 'showLoginForm'])->name('login');
+    Route::post('/login', [AdminAuthController::class, 'login'])->middleware('throttle:5,1');
+
+    Route::middleware('auth:admin')->group(function () {
+        Route::post('/logout', [AdminAuthController::class, 'logout'])->name('logout');
+        Route::get('/', [AdminPortalController::class, 'index'])->name('index');
+        Route::get('/users/{user}', [AdminPortalController::class, 'user'])->name('user');
+        Route::get('/transactions', [AdminPortalController::class, 'transactions'])->name('transactions');
+    });
+});

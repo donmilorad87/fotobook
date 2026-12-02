@@ -32,6 +32,26 @@ class GoogleImageLoader {
         return `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media&key=${this.apiKey}`;
     }
 
+    /**
+     * Download a public Drive image. Google sometimes refuses API-key downloads (an HTML "Sorry..." page
+     * without CORS headers, which fetch reports as a network error), so fall back to its image server.
+     */
+    async fetchImage(fileId) {
+        // After one refusal, skip the API for the rest of the page: every further try would only cost time.
+        if (!this.driveApiRefused) {
+            try {
+                const response = await fetch(this.buildApiUrl(fileId));
+                if (response.ok) return response;
+                console.warn(`Drive API refused image ${fileId} (HTTP ${response.status}), using the image server`);
+            } catch (error) {
+                console.warn(`Drive API download failed for image ${fileId}, using the image server:`, error);
+            }
+            this.driveApiRefused = true;
+        }
+
+        return fetch(`https://lh3.googleusercontent.com/d/${encodeURIComponent(fileId)}=w1920`);
+    }
+
     init() {
         const images = document.querySelectorAll(this.selector);
         if (images.length === 0) return;
@@ -112,8 +132,7 @@ class GoogleImageLoader {
         const { img, imageId } = item;
 
         try {
-            const url = this.buildApiUrl(imageId);
-            const response = await fetch(url);
+            const response = await this.fetchImage(imageId);
 
             if (!response.ok) {
                 const errorText = await response.text().catch(() => '');
@@ -196,8 +215,7 @@ class GoogleImageLoader {
 
         // 3. Fetch from Google Drive API
         try {
-            const url = this.buildApiUrl(imageId);
-            const response = await fetch(url);
+            const response = await this.fetchImage(imageId);
 
             if (!response.ok) {
                 throw new Error(`HTTP ${response.status}`);

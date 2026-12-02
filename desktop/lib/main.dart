@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:provider/provider.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
 import 'app.dart';
 import 'database/database_service.dart';
 import 'services/auth_service.dart';
+import 'services/backend_url.dart';
 import 'services/api_service.dart';
 import 'services/file_service.dart';
 import 'services/image_service.dart';
@@ -15,9 +15,6 @@ import 'state/app_state.dart';
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-
-  // Load environment variables
-  await dotenv.load(fileName: '.env');
 
   // Initialize FFI for desktop SQLite
   sqfliteFfiInit();
@@ -50,9 +47,12 @@ void main() async {
     authService: authService,
     galleryService: galleryService,
     orderService: orderService,
+    apiService: apiService,
+    backendUrlStore: BackendUrlStore.inFolder(databaseService.dataFolder),
   );
 
-  // Try to restore session
+  // The server chosen on an earlier run, then the session on it
+  await appState.loadBackend();
   await appState.restoreSession();
 
   runApp(

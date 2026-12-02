@@ -4,7 +4,9 @@ import 'package:flutter/foundation.dart';
 import '../models/user.dart';
 import '../models/gallery.dart';
 import '../models/order.dart';
+import '../services/api_service.dart';
 import '../services/auth_service.dart';
+import '../services/backend_url.dart';
 import '../services/gallery_service.dart';
 import '../services/order_service.dart';
 
@@ -12,7 +14,10 @@ class AppState extends ChangeNotifier {
   final AuthService _authService;
   final GalleryService _galleryService;
   final OrderService _orderService;
+  final ApiService _apiService;
+  final BackendUrlStore _backendUrlStore;
 
+  bool _choosingBackend = false;
   bool _isLoading = true;
   String? _error;
   List<Gallery> _galleries = [];
@@ -24,9 +29,13 @@ class AppState extends ChangeNotifier {
     required AuthService authService,
     required GalleryService galleryService,
     required OrderService orderService,
+    required ApiService apiService,
+    required BackendUrlStore backendUrlStore,
   })  : _authService = authService,
         _galleryService = galleryService,
-        _orderService = orderService;
+        _orderService = orderService,
+        _apiService = apiService,
+        _backendUrlStore = backendUrlStore;
 
   // Getters
   bool get isLoading => _isLoading;
@@ -37,6 +46,59 @@ class AppState extends ChangeNotifier {
   Gallery? get selectedGallery => _selectedGallery;
   Order? get currentOrder => _currentOrder;
   List<MatchedFile>? get matchedFiles => _matchedFiles;
+
+  // Backend (server) selection
+  String? get backendUrl => _apiService.baseUrl;
+  bool get needsBackend => backendUrl == null || _choosingBackend;
+
+  /// Load the backend the user chose on an earlier run. Call once at startup, before [restoreSession].
+  Future<void> loadBackend() async {
+    try {
+      _apiService.baseUrl = await _backendUrlStore.load();
+    } catch (e) {
+      debugPrint('Could not read the saved server address: $e');
+    }
+  }
+
+  /// Use the server the user typed. Throws an [Exception] with a readable message when the
+  /// address is not valid or no Fotobook server answers there.
+  Future<void> connectToBackend(String input) async {
+    final url = normalizeBackendUrl(input);
+    if (url == null) {
+      throw Exception('Enter a server address like local.fotobook.com/api');
+    }
+
+    bool reachable;
+    try {
+      reachable = await _apiService.isFotobookApi(url);
+    } catch (e) {
+      debugPrint('Server check failed for $url: $e');
+      throw Exception('Could not reach $url. Check the address and your connection.');
+    }
+    if (!reachable) {
+      throw Exception('No Fotobook server answered at $url.');
+    }
+
+    _apiService.baseUrl = url;
+    _choosingBackend = false;
+    try {
+      await _backendUrlStore.save(url);
+    } catch (e) {
+      debugPrint('Could not save the server address (it will be asked again next start): $e');
+    }
+    notifyListeners();
+  }
+
+  /// Show the server screen again (from the login screen).
+  void chooseBackend() {
+    _choosingBackend = true;
+    notifyListeners();
+  }
+
+  void cancelChoosingBackend() {
+    _choosingBackend = false;
+    notifyListeners();
+  }
 
   // Auth actions
   Future<void> restoreSession() async {

@@ -34,6 +34,7 @@
         <div class="sidebar-section">
             <h3 class="sidebar-section-title">Account</h3>
             <ul>
+                @if(config('subscription.payments_enabled'))
                 <li class="sidebar-nav-item">
                     <a href="{{ route('pricing') }}" class="sidebar-nav-link {{ request()->routeIs('pricing') ? 'is-active' : '' }}">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
@@ -42,6 +43,7 @@
                         Pricing
                     </a>
                 </li>
+                @endif
                 <li class="sidebar-nav-item">
                     <a href="{{ route('profile.edit') }}" class="sidebar-nav-link {{ request()->routeIs('profile.*') ? 'is-active' : '' }}">
                         <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">

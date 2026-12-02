@@ -7,9 +7,11 @@ use App\Http\Controllers\Controller;
 use App\Models\Gallery;
 use App\Models\Picture;
 use App\Services\GoogleDriveService;
+use App\Services\ImageUploadHandler;
 use App\Services\RabbitMQService;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 
 class GalleryController extends Controller
 {
@@ -113,6 +115,8 @@ class GalleryController extends Controller
             ], 401);
 
         } catch (\Exception $e) {
+            Log::error('Gallery creation failed', ['user_id' => $user->id, 'error' => $e->getMessage()]);
+
             // Clean up gallery if it was created
             if (isset($gallery)) {
                 $gallery->delete();
@@ -127,7 +131,7 @@ class GalleryController extends Controller
 
     /**
      * Upload a single image to an existing gallery.
-     * Uses RabbitMQ for async processing.
+     * Goes through RabbitMQ when RABBITMQ_ENABLED is on, otherwise uploads inside this request.
      * Returns progress information.
      */
     public function uploadImage(Request $request, Gallery $gallery): JsonResponse
@@ -150,16 +154,18 @@ class GalleryController extends Controller
             $filename = $file->getClientOriginalName();
             $fileData = base64_encode($file->get());
 
-            // Send upload request via RabbitMQ
-            $rabbitMQ = new RabbitMQService();
-            $result = $rabbitMQ->rpcImageUpload([
+            $payload = [
                 'user_id' => $user->id,
                 'gallery_id' => $gallery->id,
                 'filename' => $filename,
                 'file_data' => $fileData,
                 'folder_id' => $gallery->google_drive_folder_id,
                 'image_index' => $validated['image_index'],
-            ]);
+            ];
+
+            $result = config('features.rabbitmq')
+                ? app(RabbitMQService::class)->rpcImageUpload($payload)
+                : app(ImageUploadHandler::class)->handle($payload);
 
             if ($result === null) {
                 return response()->json([
@@ -189,6 +195,8 @@ class GalleryController extends Controller
             ]);
 
         } catch (\Exception $e) {
+            Log::error('Image upload failed', ['gallery_id' => $gallery->id, 'error' => $e->getMessage()]);
+
             return response()->json([
                 'error' => 'Failed to upload image',
                 'message' => $e->getMessage(),

@@ -118,7 +118,7 @@ class SubscriptionController extends Controller
 
             if ($cancelled) {
                 return redirect()->route('pricing')
-                    ->with('success', 'Your subscription has been cancelled. You are now on the free plan.');
+                    ->with('success', 'Your subscription has been cancelled and a full refund has been issued. You are now on the free plan.');
             } else {
                 return redirect()->route('pricing')
                     ->with('error', 'Unable to cancel subscription. Please try again.');

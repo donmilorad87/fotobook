@@ -35,8 +35,6 @@ dependencies:
   # State management
   provider: ^6.1.2
 
-  # Environment configuration
-  flutter_dotenv: ^5.2.1
 
 dev_dependencies:
   flutter_test:
@@ -47,6 +45,3 @@ dev_dependencies:
 
 flutter:
   uses-material-design: true
-
-  assets:
-    - .env

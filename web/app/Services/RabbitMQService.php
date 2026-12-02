@@ -3,13 +3,16 @@
 namespace App\Services;
 
 use PhpAmqpLib\Channel\AMQPChannel;
-use PhpAmqpLib\Connection\AMQPStreamConnection;
+use PhpAmqpLib\Connection\AbstractConnection;
+use PhpAmqpLib\Connection\AMQPConnectionConfig;
+use PhpAmqpLib\Connection\AMQPConnectionFactory;
+use PhpAmqpLib\Exception\AMQPTimeoutException;
 use PhpAmqpLib\Message\AMQPMessage;
 use Illuminate\Support\Facades\Log;
 
 class RabbitMQService
 {
-    private ?AMQPStreamConnection $connection = null;
+    private ?AbstractConnection $connection = null;
     private ?AMQPChannel $channel = null;
     private array $config;
 
@@ -19,30 +22,53 @@ class RabbitMQService
     }
 
     /**
+     * Connection settings from config/rabbitmq.php. With RABBITMQ_SSL=true the connection uses TLS
+     * and verifies the broker certificate (hosted brokers such as CloudAMQP, port 5671).
+     */
+    public function connectionConfig(): AMQPConnectionConfig
+    {
+        $connectionConfig = new AMQPConnectionConfig();
+        $connectionConfig->setHost($this->config['host']);
+        $connectionConfig->setPort($this->config['port']);
+        $connectionConfig->setUser($this->config['user']);
+        $connectionConfig->setPassword($this->config['password']);
+        $connectionConfig->setVhost($this->config['vhost']);
+        $connectionConfig->setConnectionTimeout($this->config['connection_timeout']);
+        $connectionConfig->setReadTimeout($this->config['read_write_timeout']);
+        $connectionConfig->setWriteTimeout($this->config['read_write_timeout']);
+        $connectionConfig->setHeartbeat($this->config['heartbeat']);
+
+        if ($this->config['ssl']) {
+            $connectionConfig->setIsSecure(true);
+            $connectionConfig->setSslVerify(true);
+            $connectionConfig->setSslVerifyName(true);
+        }
+
+        return $connectionConfig;
+    }
+
+    /**
      * Get or create the AMQP connection.
      */
-    public function getConnection(): AMQPStreamConnection
+    public function getConnection(): AbstractConnection
     {
         if ($this->connection === null || !$this->connection->isConnected()) {
-            $this->connection = new AMQPStreamConnection(
-                $this->config['host'],
-                $this->config['port'],
-                $this->config['user'],
-                $this->config['password'],
-                $this->config['vhost'],
-                false,
-                'AMQPLAIN',
-                null,
-                'en_US',
-                $this->config['connection_timeout'],
-                $this->config['read_write_timeout'],
-                null,
-                false,
-                $this->config['heartbeat']
-            );
+            $this->connection = AMQPConnectionFactory::create($this->connectionConfig());
         }
 
         return $this->connection;
+    }
+
+    /**
+     * Seconds left until a unix-time deadline, never negative. Null means "no deadline".
+     */
+    public static function secondsUntil(?int $deadline, int $now): ?int
+    {
+        if ($deadline === null) {
+            return null;
+        }
+
+        return max(0, $deadline - $now);
     }
 
     /**
@@ -268,8 +294,11 @@ class RabbitMQService
 
     /**
      * Start consuming from the image upload queue (used by worker).
+     *
+     * With $maxSeconds > 0 the worker returns after that many seconds (a message in progress is finished
+     * first), so a cron job can start it every minute on hosts that cannot keep a process running.
      */
-    public function consumeImageUploadQueue(callable $callback): void
+    public function consumeImageUploadQueue(callable $callback, int $maxSeconds = 0): void
     {
         $channel = $this->getChannel();
         $queueConfig = $this->config['queues']['image_upload'];
@@ -290,8 +319,19 @@ class RabbitMQService
 
         Log::info('RabbitMQ worker started, waiting for image upload requests...');
 
+        $deadline = $maxSeconds > 0 ? time() + $maxSeconds : null;
+
         while ($channel->is_consuming()) {
-            $channel->wait();
+            $remaining = self::secondsUntil($deadline, time());
+            if ($remaining === 0) {
+                break;
+            }
+
+            try {
+                $channel->wait(null, false, $remaining ?? 0);
+            } catch (AMQPTimeoutException) {
+                // Time limit reached while idle: the next loop pass sees the deadline and stops.
+            }
         }
     }
 

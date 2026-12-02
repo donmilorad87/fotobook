@@ -73,3 +73,14 @@ window.validateForm = (form) => {
 
     return isValid;
 };
+
+// Popups: <button data-dialog-open="dialog-id"> opens that <dialog>; [data-dialog-close] inside it closes it
+document.addEventListener('click', (event) => {
+    const opener = event.target.closest('[data-dialog-open]');
+    if (opener) {
+        document.getElementById(opener.dataset.dialogOpen)?.showModal();
+        return;
+    }
+
+    event.target.closest('[data-dialog-close]')?.closest('dialog')?.close();
+});

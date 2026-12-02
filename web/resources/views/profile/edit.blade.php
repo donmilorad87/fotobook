@@ -146,6 +146,7 @@
         </div>
     </div>
 
+    @if(config('subscription.payments_enabled'))
     <div class="profile-section">
         <div class="profile-section-header">
             <h2>Subscription</h2>
@@ -165,6 +166,7 @@
                     </div>
                     <div class="subscription-actions">
                         <a href="{{ route('pricing') }}" class="btn btn-primary btn-sm">Extend Subscription</a>
+                        <button type="button" class="btn btn-secondary btn-sm" data-dialog-open="transactions-dialog">Transactions</button>
                         @if($user->canCancelSubscription())
                             <form action="{{ route('subscription.cancel') }}" method="POST" onsubmit="return confirm('Are you sure you want to cancel? You will lose access to premium features immediately.')">
                                 @csrf
@@ -184,11 +186,23 @@
                             <p>You are on the free plan with limited features.</p>
                         </div>
                     </div>
-                    <a href="{{ route('pricing') }}" class="btn btn-primary btn-sm">Upgrade</a>
+                    <div class="subscription-actions">
+                        <a href="{{ route('pricing') }}" class="btn btn-primary btn-sm">Upgrade</a>
+                        <button type="button" class="btn btn-secondary btn-sm" data-dialog-open="transactions-dialog">Transactions</button>
+                    </div>
                 </div>
             @endif
+
+            <dialog id="transactions-dialog" class="dialog" aria-labelledby="transactions-dialog-title">
+                <div class="dialog__header">
+                    <h3 id="transactions-dialog-title">Your transactions</h3>
+                    <button type="button" class="btn btn-secondary btn-sm" data-dialog-close>Close</button>
+                </div>
+                @include('partials.transactions-table')
+            </dialog>
         </div>
     </div>
+    @endif
 </div>
 
 @if($user->isGoogleConnected())

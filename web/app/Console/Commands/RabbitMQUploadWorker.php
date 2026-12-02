@@ -13,7 +13,8 @@ class RabbitMQUploadWorker extends Command
     /**
      * The name and signature of the console command.
      */
-    protected $signature = 'rabbitmq:upload-worker';
+    protected $signature = 'rabbitmq:upload-worker
+        {--max-time=0 : Stop after this many seconds (0 = run until stopped); lets a cron job start the worker every minute}';
 
     /**
      * The console command description.
@@ -35,6 +36,12 @@ class RabbitMQUploadWorker extends Command
      */
     public function handle(): int
     {
+        if (!config('features.rabbitmq')) {
+            $this->warn('RabbitMQ is switched off (RABBITMQ_ENABLED=false); this worker has nothing to do.');
+
+            return Command::SUCCESS;
+        }
+
         $this->info('Starting RabbitMQ image upload worker...');
 
         pcntl_async_signals(true);
@@ -55,7 +62,15 @@ class RabbitMQUploadWorker extends Command
             $this->processMessage($message);
         };
 
-        $this->rabbitMQ->consumeImageUploadQueue($callback);
+        $maxSeconds = filter_var($this->option('max-time'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 0, 'max_range' => 86400]]);
+        if ($maxSeconds === false) {
+            $this->error('--max-time must be a whole number of seconds between 0 and 86400.');
+
+            return Command::INVALID;
+        }
+
+        $this->rabbitMQ->consumeImageUploadQueue($callback, $maxSeconds);
+        $this->rabbitMQ->close();
 
         return Command::SUCCESS;
     }

@@ -76,7 +76,7 @@ class AuthService {
       final limits = response['limits'] as Map<String, dynamic>;
       final usage = response['usage'] as Map<String, dynamic>;
 
-      _currentUser = _currentUser!.copyWith(
+      _currentUser = _currentUser!.withSubscriptionStatus(
         subscriptionTier: subscription['tier'] as String? ?? 'free',
         hasActiveSubscription: subscription['is_active'] as bool? ?? false,
         subscriptionEndsAt: subscription['ends_at'] != null
@@ -86,7 +86,6 @@ class AuthService {
         maxPicturesPerGallery: limits['max_pictures_per_gallery'] as int?,
         galleryCount: usage['gallery_count'] as int? ?? 0,
         remainingGalleries: usage['remaining_galleries'] as int?,
-        updatedAt: DateTime.now(),
       );
 
       // Save updated user to local database

@@ -1,6 +1,5 @@
 import 'dart:convert';
 import 'dart:io';
-import 'package:flutter_dotenv/flutter_dotenv.dart';
 import 'package:http/http.dart' as http;
 import 'package:http/io_client.dart';
 
@@ -27,8 +26,16 @@ class GoogleTokenExpiredException implements Exception {
 }
 
 class ApiService {
-  static String get _baseUrl =>
-      dotenv.env['API_BASE_URL'] ?? 'https://192.168.0.107/api';
+  /// API base URL of the chosen backend, e.g. "https://local.fotobook.com/api". Null until the user connects.
+  String? baseUrl;
+
+  String get _baseUrl {
+    final url = baseUrl;
+    if (url == null) {
+      throw ApiException('No server selected. Enter your server address first.');
+    }
+    return url;
+  }
 
   late final http.Client _client;
   String? _token;
@@ -57,6 +64,15 @@ class ApiService {
     }
 
     return headers;
+  }
+
+  /// Whether a Fotobook API answers at [url]: its login endpoint rejects an empty login with 422.
+  Future<bool> isFotobookApi(String url) async {
+    final response = await _client
+        .post(Uri.parse('$url/auth/login'), headers: _headers, body: '{}')
+        .timeout(const Duration(seconds: 15));
+
+    return response.statusCode == 422;
   }
 
   Future<Map<String, dynamic>> login(String email, String password) async {

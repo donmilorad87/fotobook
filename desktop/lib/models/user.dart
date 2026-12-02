@@ -106,6 +106,37 @@ class User {
     return pictureCount <= maxPicturesPerGallery!;
   }
 
+  /// Copy of this user with the subscription status the server just reported.
+  ///
+  /// Unlike [copyWith], null values are applied: a null limit means "unlimited"
+  /// (paid plan, or payments switched off on the server), so it must replace a
+  /// cached limit instead of keeping it.
+  User withSubscriptionStatus({
+    required String subscriptionTier,
+    required bool hasActiveSubscription,
+    required DateTime? subscriptionEndsAt,
+    required int? maxGalleries,
+    required int? maxPicturesPerGallery,
+    required int galleryCount,
+    required int? remainingGalleries,
+  }) {
+    return User(
+      id: id,
+      email: email,
+      name: name,
+      token: token,
+      subscriptionTier: subscriptionTier,
+      hasActiveSubscription: hasActiveSubscription,
+      subscriptionEndsAt: subscriptionEndsAt,
+      maxGalleries: maxGalleries,
+      maxPicturesPerGallery: maxPicturesPerGallery,
+      galleryCount: galleryCount,
+      remainingGalleries: remainingGalleries,
+      createdAt: createdAt,
+      updatedAt: DateTime.now(),
+    );
+  }
+
   User copyWith({
     int? id,
     String? email,

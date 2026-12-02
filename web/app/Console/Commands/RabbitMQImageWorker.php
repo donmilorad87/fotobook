@@ -2,10 +2,10 @@
 
 namespace App\Console\Commands;
 
+use App\Services\ImageCacheService;
 use App\Services\ImageFetchHandler;
 use App\Services\RabbitMQService;
 use Illuminate\Console\Command;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use PhpAmqpLib\Message\AMQPMessage;
 
@@ -23,12 +23,14 @@ class RabbitMQImageWorker extends Command
 
     private RabbitMQService $rabbitMQ;
     private ImageFetchHandler $imageHandler;
+    private ImageCacheService $imageCache;
 
-    public function __construct(RabbitMQService $rabbitMQ, ImageFetchHandler $imageHandler)
+    public function __construct(RabbitMQService $rabbitMQ, ImageFetchHandler $imageHandler, ImageCacheService $imageCache)
     {
         parent::__construct();
         $this->rabbitMQ = $rabbitMQ;
         $this->imageHandler = $imageHandler;
+        $this->imageCache = $imageCache;
     }
 
     /**
@@ -36,6 +38,12 @@ class RabbitMQImageWorker extends Command
      */
     public function handle(): int
     {
+        if (!config('features.rabbitmq')) {
+            $this->warn('RabbitMQ is switched off (RABBITMQ_ENABLED=false); this worker has nothing to do.');
+
+            return Command::SUCCESS;
+        }
+
         $this->info('Starting RabbitMQ image fetch worker...');
 
         pcntl_async_signals(true);
@@ -81,8 +89,7 @@ class RabbitMQImageWorker extends Command
         $fileId = $body['file_id'];
         $this->info("Processing image: {$fileId}");
 
-        $cacheKey = "gdrive_image_{$fileId}";
-        $cachedData = Cache::get($cacheKey);
+        $cachedData = $this->imageCache->get($fileId);
 
         if ($cachedData !== null) {
             $this->info("Cache hit for: {$fileId}");
@@ -103,7 +110,7 @@ class RabbitMQImageWorker extends Command
             return;
         }
 
-        Cache::put($cacheKey, $imageData, 31536000); // 1 year
+        $this->imageCache->put($fileId, $imageData); // no-op when REDIS_ENABLED is off
 
         $this->info("Successfully fetched and cached: {$fileId}");
         $this->rabbitMQ->publishImageResponse($message, $imageData);

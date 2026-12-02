@@ -123,7 +123,6 @@ desktop/
 ├── test/
 │   └── widget_test.dart
 │
-├── .env                              # Environment config
 ├── pubspec.yaml                      # Dependencies
 ├── analysis_options.yaml             # Lint rules
 └── Dockerfile                        # Linux build container
@@ -1323,30 +1322,14 @@ void main() {
 
 ---
 
-## Environment Configuration
+## Backend (Server) Selection
 
-### `.env` File
-
-```env
-API_BASE_URL=https://192.168.0.107/api
-```
-
-### Loading Environment
-
-```dart
-// main.dart
-import 'package:flutter_dotenv/flutter_dotenv.dart';
-
-Future<void> main() async {
-  await dotenv.load(fileName: '.env');
-
-  final apiService = ApiService(
-    baseUrl: dotenv.env['API_BASE_URL']!,
-  );
-
-  // ...
-}
-```
+There is no `.env` file. On first start the app shows `ConnectScreen`, where the user types the server
+address (`local.fotobook.com/api`, with or without `http(s)://` and a trailing slash). `normalizeBackendUrl()`
+in `lib/services/backend_url.dart` turns it into the API base URL (`https://` by default, `/api` appended when
+missing), `AppState.connectToBackend()` checks that a Fotobook API answers there, keeps it in `ApiService.baseUrl`
+and saves it to `backend_url.txt` next to the database (it survives logout). The login screen shows the current
+server with a "Change" link.
 
 ---
 

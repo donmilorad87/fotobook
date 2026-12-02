@@ -16,6 +16,8 @@ return [
     'user' => env('RABBITMQ_USER', 'guest'),
     'password' => env('RABBITMQ_PASSWORD', 'guest'),
     'vhost' => env('RABBITMQ_VHOST', '/'),
+    // TLS (amqps): required by hosted brokers such as CloudAMQP, together with RABBITMQ_PORT=5671.
+    'ssl' => (bool) env('RABBITMQ_SSL', false),
 
     /*
     |--------------------------------------------------------------------------

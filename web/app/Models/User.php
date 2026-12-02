@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use Google\Client as GoogleClient;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     use HasFactory, Notifiable;
 
@@ -25,6 +26,7 @@ class User extends Authenticatable
         'subscription_tier',
         'stripe_customer_id',
         'stripe_subscription_id',
+        'stripe_last_payment_intent_id',
         'subscription_ends_at',
         'first_subscription_at',
         'has_purchased_monthly',
@@ -58,6 +60,23 @@ class User extends Authenticatable
     public function galleries(): HasMany
     {
         return $this->hasMany(Gallery::class);
+    }
+
+    /**
+     * Get transactions for this user.
+     */
+    public function transactions(): HasMany
+    {
+        return $this->hasMany(Transaction::class)->orderBy('created_at', 'desc');
+    }
+
+    /**
+     * Route to send the user to after login or email verification:
+     * the dashboard, or the Google connect page while Google is not connected yet.
+     */
+    public function homeRouteName(): string
+    {
+        return $this->isGoogleConnected() ? 'dashboard' : 'google.connect';
     }
 
     /**
@@ -290,7 +309,8 @@ class User extends Authenticatable
      */
     public function getSubscriptionLimits(): array
     {
-        if ($this->hasActiveSubscription()) {
+        // Payments switched off: nobody can pay, so nobody is limited.
+        if (!config('subscription.payments_enabled') || $this->hasActiveSubscription()) {
             return config('subscription.limits.paid');
         }
 

@@ -29,6 +29,13 @@ class AuthController extends Controller
             ], 401);
         }
 
+        if (!$user->hasVerifiedEmail()) {
+            return response()->json([
+                'error' => 'Email not verified',
+                'message' => 'Please verify your email address via the web app first.',
+            ], 403);
+        }
+
         if (!$user->isGoogleConnected()) {
             return response()->json([
                 'error' => 'Google not connected',

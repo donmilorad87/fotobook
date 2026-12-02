@@ -1,0 +1,256 @@
+name: CI/CD
+
+# Pull request into master, push or merge to master  → lint (report-only) + tests. Never deploys.
+# Push a release tag vX.Y.Z                          → the same, then 🏷️ Release check, then 🚀 Deploy.
+#   Release check: tag == "v" + package.json version, higher than every earlier release, commit already on master.
+# A merged pull request IS a push to master, so "push to master" covers both "pushed" and "PR merged".
+# Manual run (Actions → Run workflow): on a branch = checks only; on a tag = checks + redeploy of that release.
+run-name: >-
+  ${{ startsWith(github.ref, 'refs/tags/')
+      && format('🚀 Release {0}', github.ref_name)
+      || github.event_name == 'pull_request'
+      && format('🔎 PR #{0}: {1}', github.event.pull_request.number, github.event.pull_request.title)
+      || github.event_name == 'workflow_dispatch'
+      && format('🔁 Manual checks on {0} by {1}', github.ref_name, github.actor)
+      || format('✅ {0}: {1}', github.ref_name, github.event.head_commit.message) }}
+
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+    branches: [master]
+    types: [opened, synchronize, reopened, ready_for_review]
+  workflow_dispatch:
+
+concurrency:
+  group: ci-cd-${{ github.ref }}
+  # Cancel superseded PR runs; never cancel a running deploy.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash # implies `-eo pipefail`, so `cmd | tee log` still fails when cmd fails
+
+env:
+  # Same versions as production (Hostinger: PHP 8.5, MariaDB 11.8).
+  PHP_VERSION: '8.5'
+  PHP_EXTENSIONS: bcmath, gd, intl, pdo_mysql, pdo_sqlite, sockets, zip
+  NODE_VERSION: 22
+  FORCE_COLOR: 1
+
+jobs:
+  lint:
+    name: 🔍 Lint (report-only)
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      - name: Install PHP dependencies
+        working-directory: web
+        run: composer install --no-interaction --no-progress --no-scripts
+
+      # Report-only for now: findings are listed in the summary but never fail the build.
+      # To make lint blocking later, remove `continue-on-error` from the step below.
+      - name: Pint (PHP code style)
+        id: pint
+        continue-on-error: true
+        working-directory: web
+        run: vendor/bin/pint --test | tee ../pint.ci.log
+
+      - name: Release-rules tests (check-release.sh, npm version)
+        id: release-rules
+        if: ${{ !cancelled() }}
+        run: npm run --silent test:ci | tee release-rules.ci.log
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          echo "## 🔍 Lint (report-only — does not fail the build)" >> "$GITHUB_STEP_SUMMARY"
+          scripts/ci/summary.sh "Pint" "${{ steps.pint.outcome }}" pint.ci.log
+          scripts/ci/summary.sh "Release rules" "${{ steps.release-rules.outcome }}" release-rules.ci.log
+
+  test:
+    name: 🧪 Tests (PHPUnit, Vite build, MariaDB migrations)
+    runs-on: ubuntu-24.04
+    services:
+      mariadb:
+        image: mariadb:11.8
+        env:
+          MARIADB_DATABASE: fotobook
+          MARIADB_USER: fotobook
+          MARIADB_PASSWORD: fotobook_ci
+          MARIADB_ROOT_PASSWORD: fotobook_ci_root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="healthcheck.sh --connect --innodb_initialized"
+          --health-interval=5s --health-timeout=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install dependencies and write a throwaway .env
+        working-directory: web
+        run: |
+          composer install --no-interaction --no-progress
+          cp .env.example .env
+          php artisan key:generate --ansi
+          npm ci --no-audit --no-fund
+
+      - name: Build assets (Vite)
+        id: build
+        working-directory: web
+        run: npm run build | tee ../build.ci.log
+
+      - name: PHPUnit
+        id: tests
+        if: ${{ !cancelled() }}
+        working-directory: web
+        run: php artisan test --colors=never | tee ../phpunit.ci.log
+
+      # PHPUnit uses in-memory SQLite; production runs MariaDB, so every migration is also applied there.
+      - name: Migrations on MariaDB 11.8 (up, then all the way down)
+        id: migrations
+        if: ${{ !cancelled() }}
+        working-directory: web
+        env:
+          DB_CONNECTION: mariadb
+          DB_HOST: 127.0.0.1
+          DB_PORT: 3306
+          DB_DATABASE: fotobook
+          DB_USERNAME: fotobook
+          DB_PASSWORD: fotobook_ci
+        run: |
+          {
+            php artisan migrate --force --no-ansi
+            php artisan migrate:status --no-ansi
+            php artisan migrate:reset --force --no-ansi
+          } | tee ../migrations.ci.log
+
+      - name: Laravel log on failure
+        if: ${{ failure() }}
+        run: tail -n 100 web/storage/logs/*.log || true
+
+      - name: Summary
+        if: ${{ !cancelled() }}
+        run: |
+          echo "## 🧪 Tests (PHP $(php -r 'echo PHP_VERSION;'), Node $(node -v), MariaDB 11.8)" >> "$GITHUB_STEP_SUMMARY"
+          scripts/ci/summary.sh "Vite build" "${{ steps.build.outcome }}" build.ci.log
+          scripts/ci/summary.sh "PHPUnit" "${{ steps.tests.outcome }}" phpunit.ci.log
+          scripts/ci/summary.sh "Migrations on MariaDB" "${{ steps.migrations.outcome }}" migrations.ci.log
+
+  bundle:
+    name: 📦 Release bundle
+    needs: test
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ env.PHP_VERSION }}
+          extensions: ${{ env.PHP_EXTENSIONS }}
+          coverage: none
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build release bundle
+        env:
+          # Compiled into the JavaScript (the browser reads public Google Drive files with it).
+          VITE_GOOGLE_API_KEY: ${{ secrets.VITE_GOOGLE_API_KEY }}
+        run: |
+          scripts/build-release.sh release
+          tar -czf release.tar.gz release
+          echo "## 📦 Release bundle: $(find release -type f | wc -l) files, $(du -sh release.tar.gz | cut -f1) compressed" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+
+  release:
+    name: 🏷️ Release check
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # all tags and master, to compare versions and write release notes
+
+      - name: Validate tag (version bump, on master)
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          MAIN_BRANCH_REF: origin/master
+        run: scripts/ci/check-release.sh
+
+  deploy:
+    name: 🚀 Deploy to fotobook.blazingsun.space
+    needs: [lint, bundle, release]
+    if: startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    environment:
+      name: production
+      url: https://fotobook.blazingsun.space/
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: What is being deployed
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          line="Deploying $RELEASE_TAG (commit ${GITHUB_SHA:0:7}, by @$ACTOR)"
+          echo "$line"
+          echo "## 🚀 $line" >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+
+      - name: Unpack release bundle
+        run: tar -xzf release.tar.gz
+
+      - name: Deploy over SSH (maintenance → rsync changed files → migrate → live → smoke test)
+        env:
+          SSH_HOST: ${{ vars.SSH_HOST }}
+          SSH_PORT: ${{ vars.SSH_PORT }}
+          SSH_USER: ${{ vars.SSH_USER }}
+          DEPLOY_PATH: ${{ vars.DEPLOY_PATH }}
+          SSH_PRIVATE_KEY: ${{ secrets.SSH_PRIVATE_KEY }}
+        run: |
+          key="$(mktemp)"
+          trap 'rm -f "$key"' EXIT
+          chmod 600 "$key"
+          printf '%s\n' "$SSH_PRIVATE_KEY" > "$key"
+          SSH_KEY_FILE="$key" scripts/deploy.sh

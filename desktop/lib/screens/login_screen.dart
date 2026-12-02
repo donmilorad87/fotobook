@@ -187,6 +187,16 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
                 const SizedBox(height: 24),
 
+                // Server in use, with a way to switch to another one
+                TextButton(
+                  onPressed: _isLoading ? null : context.read<AppState>().chooseBackend,
+                  child: Text(
+                    'Server: ${context.watch<AppState>().backendUrl} · Change',
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+                const SizedBox(height: 8),
+
                 // Footer
                 const Text(
                   'Sign in with your Fotobook web account',

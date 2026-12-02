@@ -19,6 +19,7 @@ class ProfileController extends Controller
     {
         return view('profile.edit', [
             'user' => Auth::user(),
+            'transactions' => Auth::user()->transactions()->limit(100)->get(),
         ]);
     }
 
