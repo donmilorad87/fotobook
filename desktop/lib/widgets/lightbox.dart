@@ -8,16 +8,22 @@ class Lightbox extends StatefulWidget {
   final List<Picture> pictures;
   final int initialIndex;
 
+  /// Removes the picture from its gallery (after asking the user) and says whether it was removed.
+  /// Null when removing is not allowed (uploaded gallery): then no remove button is shown.
+  final Future<bool> Function(Picture picture)? onRemove;
+
   const Lightbox({
     super.key,
     required this.pictures,
     required this.initialIndex,
+    this.onRemove,
   });
 
   static Future<void> show(
     BuildContext context, {
     required List<Picture> pictures,
     required int initialIndex,
+    Future<bool> Function(Picture picture)? onRemove,
   }) {
     return Navigator.of(context).push(
       PageRouteBuilder(
@@ -28,6 +34,7 @@ class Lightbox extends StatefulWidget {
           return Lightbox(
             pictures: pictures,
             initialIndex: initialIndex,
+            onRemove: onRemove,
           );
         },
         transitionsBuilder: (context, animation, secondaryAnimation, child) {
@@ -46,6 +53,7 @@ class Lightbox extends StatefulWidget {
 
 class _LightboxState extends State<Lightbox> {
   late int _currentIndex;
+  late final List<Picture> _pictures = List.of(widget.pictures); // own copy: pictures can be removed here
   late PageController _pageController;
   final TransformationController _transformController = TransformationController();
   bool _showControls = true;
@@ -74,12 +82,33 @@ class _LightboxState extends State<Lightbox> {
   }
 
   void _goToNext() {
-    if (_currentIndex < widget.pictures.length - 1) {
+    if (_currentIndex < _pictures.length - 1) {
       _pageController.nextPage(
         duration: const Duration(milliseconds: 300),
         curve: Curves.easeInOut,
       );
     }
+  }
+
+  Future<void> _removeCurrent() async {
+    final onRemove = widget.onRemove;
+    if (onRemove == null || _pictures.isEmpty) return;
+
+    final picture = _pictures[_currentIndex];
+    final removed = await onRemove(picture);
+    if (!removed || !mounted) return;
+
+    if (_pictures.length == 1) {
+      Navigator.of(context).pop();
+      return;
+    }
+
+    setState(() {
+      _pictures.remove(picture);
+      // The next picture slides into this place; after the last one, step back to the new last.
+      if (_currentIndex >= _pictures.length) _currentIndex = _pictures.length - 1;
+    });
+    _resetZoom();
   }
 
   void _resetZoom() {
@@ -99,6 +128,9 @@ class _LightboxState extends State<Lightbox> {
       case LogicalKeyboardKey.arrowRight:
         _goToNext();
         return KeyEventResult.handled;
+      case LogicalKeyboardKey.delete:
+        _removeCurrent();
+        return KeyEventResult.handled;
       case LogicalKeyboardKey.space:
         setState(() => _showControls = !_showControls);
         return KeyEventResult.handled;
@@ -109,7 +141,7 @@ class _LightboxState extends State<Lightbox> {
 
   @override
   Widget build(BuildContext context) {
-    final picture = widget.pictures[_currentIndex];
+    final picture = _pictures[_currentIndex];
 
     return Focus(
       autofocus: true,
@@ -124,13 +156,13 @@ class _LightboxState extends State<Lightbox> {
               onTap: () => setState(() => _showControls = !_showControls),
               child: PageView.builder(
                 controller: _pageController,
-                itemCount: widget.pictures.length,
+                itemCount: _pictures.length,
                 onPageChanged: (index) {
                   setState(() => _currentIndex = index);
                   _resetZoom();
                 },
                 itemBuilder: (context, index) {
-                  final pic = widget.pictures[index];
+                  final pic = _pictures[index];
                   final file = File(pic.filePath);
 
                   return InteractiveViewer(
@@ -209,6 +241,14 @@ class _LightboxState extends State<Lightbox> {
                             ],
                           ),
                         ),
+                        if (widget.onRemove != null)
+                          IconButton(
+                            onPressed: _removeCurrent,
+                            icon: const Icon(Icons.delete_outline),
+                            color: const Color(0xFFFCA5A5),
+                            iconSize: 28,
+                            tooltip: 'Remove from gallery (Delete)',
+                          ),
                         IconButton(
                           onPressed: () => Navigator.of(context).pop(),
                           icon: const Icon(Icons.close),
@@ -256,7 +296,7 @@ class _LightboxState extends State<Lightbox> {
                         ),
                         const SizedBox(width: 16),
                         Text(
-                          '${_currentIndex + 1} / ${widget.pictures.length}',
+                          '${_currentIndex + 1} / ${_pictures.length}',
                           style: const TextStyle(
                             color: Colors.white,
                             fontSize: 14,
@@ -265,7 +305,7 @@ class _LightboxState extends State<Lightbox> {
                         ),
                         const SizedBox(width: 16),
                         IconButton(
-                          onPressed: _currentIndex < widget.pictures.length - 1
+                          onPressed: _currentIndex < _pictures.length - 1
                               ? _goToNext
                               : null,
                           icon: const Icon(Icons.chevron_right),
@@ -296,7 +336,7 @@ class _LightboxState extends State<Lightbox> {
               ),
 
             // Right arrow overlay
-            if (_showControls && _currentIndex < widget.pictures.length - 1)
+            if (_showControls && _currentIndex < _pictures.length - 1)
               Positioned(
                 right: 16,
                 top: 0,

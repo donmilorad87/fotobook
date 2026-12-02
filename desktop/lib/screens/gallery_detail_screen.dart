@@ -121,7 +121,8 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
     }
   }
 
-  Future<void> _deletePicture(Picture picture) async {
+  /// Asks, then removes the picture from the gallery (never from disk). Returns whether it was removed.
+  Future<bool> _deletePicture(Picture picture) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -146,29 +147,32 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
       ),
     );
 
-    if (confirmed == true && mounted) {
-      try {
-        await context.read<AppState>().removePictureFromGallery(
-          galleryId: widget.galleryId,
-          pictureId: picture.id,
-        );
+    if (confirmed != true || !mounted) return false;
 
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Picture removed')),
-          );
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error: ${e.toString()}'),
-              backgroundColor: const Color(0xFFDC2626),
-            ),
-          );
-        }
+    try {
+      await context.read<AppState>().removePictureFromGallery(
+        galleryId: widget.galleryId,
+        pictureId: picture.id,
+      );
+
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Picture removed')),
+        );
+      }
+      return true;
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: ${e.toString()}'),
+            backgroundColor: const Color(0xFFDC2626),
+          ),
+        );
       }
     }
+
+    return false;
   }
 
   Future<void> _deleteGallery() async {
@@ -213,10 +217,15 @@ class _GalleryDetailScreenState extends State<GalleryDetailScreen> {
   }
 
   void _openLightbox(List<Picture> pictures, int index) {
+    final appState = context.read<AppState>();
+    final gallery = appState.selectedGallery;
+    final canRemove = gallery != null && !gallery.isSubmitted && appState.uploads.progressFor(gallery.id) == null;
+
     Lightbox.show(
       context,
       pictures: pictures,
       initialIndex: index,
+      onRemove: canRemove ? _deletePicture : null,
     );
   }
 
@@ -600,22 +609,28 @@ class _PictureCardState extends State<_PictureCard> {
                 ),
 
                 // Delete button (top-right, only when hovered and deletable)
+                // Remove from gallery (always visible on galleries that are not uploaded yet)
                 if (widget.onDelete != null)
                   Positioned(
-                    top: 4,
-                    right: 4,
-                    child: Material(
-                      color: Colors.black.withOpacity(0.6),
-                      borderRadius: BorderRadius.circular(16),
-                      child: InkWell(
-                        onTap: widget.onDelete,
-                        borderRadius: BorderRadius.circular(16),
-                        child: const Padding(
-                          padding: EdgeInsets.all(4),
-                          child: Icon(
-                            Icons.close,
-                            color: Colors.white,
-                            size: 18,
+                    top: 6,
+                    right: 6,
+                    child: Tooltip(
+                      message: 'Remove from gallery',
+                      child: Material(
+                        color: const Color(0xFFDC2626),
+                        borderRadius: BorderRadius.circular(6),
+                        elevation: 2,
+                        child: InkWell(
+                          onTap: widget.onDelete,
+                          borderRadius: BorderRadius.circular(6),
+                          child: Padding(
+                            padding: const EdgeInsets.all(6),
+                            child: Icon(
+                              Icons.delete_outline,
+                              color: Colors.white,
+                              size: 20,
+                              semanticLabel: 'Remove ${widget.picture.fileName} from gallery',
+                            ),
                           ),
                         ),
                       ),
@@ -623,9 +638,12 @@ class _PictureCardState extends State<_PictureCard> {
                   ),
 
                 // Hover overlay
+                // IgnorePointer: purely visual, it must not swallow clicks meant for the remove button under it.
                 if (_isHovered)
-                  Container(
-                    color: Colors.black.withOpacity(0.1),
+                  IgnorePointer(
+                    child: Container(
+                      color: Colors.black.withOpacity(0.1),
+                    ),
                   ),
               ],
             ),
