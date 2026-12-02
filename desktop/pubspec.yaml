@@ -1,7 +1,7 @@
 name: fotobook_desktop
 description: Fotobook Desktop - Upload galleries and process client orders
 publish_to: 'none'
-version: 0.0.6+1
+version: 0.0.7+1
 
 environment:
   sdk: '>=3.0.0 <4.0.0'
