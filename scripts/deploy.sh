@@ -82,8 +82,11 @@ remote "
 	$PHP_BIN artisan package:discover --ansi
 	# Cache-busting: ?v=<release version> on assets. The server's .env is never uploaded, so set it here.
 	if grep -q '^ASSETS_VERSION=' .env; then sed -i 's/^ASSETS_VERSION=.*/ASSETS_VERSION=$release_version/' .env; else echo 'ASSETS_VERSION=$release_version' >> .env; fi
-	$PHP_BIN artisan optimize:clear
+	# config:clear first so migrate reads the fresh .env; optimize:clear only after migrate, because it empties
+	# the cache TABLE (CACHE_STORE=database), which does not exist yet on the very first deploy.
+	$PHP_BIN artisan config:clear
 	$PHP_BIN artisan migrate --force
+	$PHP_BIN artisan optimize:clear
 	$PHP_BIN artisan admin:ensure
 	$PHP_BIN artisan storage:link || echo '::warning title=storage:link failed::public/storage is not linked; uploaded files under storage/app/public will 404'
 	$PHP_BIN artisan config:cache
