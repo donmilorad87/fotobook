@@ -20,7 +20,7 @@ This file provides comprehensive guidance to Claude Code (claude.ai/code) when w
 
 | Component | Technology | Purpose |
 |-----------|------------|---------|
-| Web Application | Laravel 12 + PHP 8.3 + PostgreSQL | Server, dashboard, public galleries, API |
+| Web Application | Laravel 12 + PHP 8.3 + MariaDB | Server, dashboard, public galleries, API |
 | Desktop Application | Flutter 3.24 + Dart + SQLite | Local gallery management, order processing |
 
 **Key Design Decisions:**
@@ -110,11 +110,11 @@ web/
     └── api.php   # Desktop API (token auth)
 ```
 
-### Database Schema (PostgreSQL)
+### Database Schema (MariaDB)
 
 ```sql
 users
-├── id BIGSERIAL PRIMARY KEY
+├── id BIGINT AUTO_INCREMENT PRIMARY KEY
 ├── name VARCHAR(255)
 ├── email VARCHAR(255) UNIQUE
 ├── password VARCHAR(255)
@@ -126,14 +126,14 @@ users
 └── timestamps
 
 galleries
-├── id BIGSERIAL PRIMARY KEY
+├── id BIGINT AUTO_INCREMENT PRIMARY KEY
 ├── user_id BIGINT → users(id) CASCADE
 ├── name VARCHAR(255)
 ├── slug VARCHAR(255) UNIQUE (auto-generated: name-random6)
 └── timestamps
 
 pictures
-├── id BIGSERIAL PRIMARY KEY
+├── id BIGINT AUTO_INCREMENT PRIMARY KEY
 ├── gallery_id BIGINT → galleries(id) CASCADE
 ├── original_filename VARCHAR(255) *** KEY FOR MATCHING ***
 ├── google_drive_url TEXT
@@ -142,11 +142,11 @@ pictures
 └── timestamps
 
 orders
-├── id BIGSERIAL PRIMARY KEY
+├── id BIGINT AUTO_INCREMENT PRIMARY KEY
 ├── gallery_id BIGINT → galleries(id) CASCADE
 ├── client_name VARCHAR(255)
 ├── client_email VARCHAR(255)
-├── selected_picture_ids JSONB (array of picture IDs)
+├── selected_picture_ids JSON (array of picture IDs)
 └── timestamps
 ```
 
@@ -290,7 +290,7 @@ pictures (local picture metadata)
 
 | Service | Image | Port | Purpose |
 |---------|-------|------|---------|
-| `postgres` | postgres:16-alpine | 5432 | Database |
+| `mariadb` | mariadb:11.8 | 3306 | Database |
 | `redis` | redis:7-alpine | 6379 | Cache, sessions, queues |
 | `app` | Custom PHP-FPM | 9000 | Laravel application |
 | `nginx` | nginx:alpine | 8000 | Web server |
@@ -499,8 +499,8 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=http://localhost:8000
 
-DB_CONNECTION=pgsql
-DB_HOST=postgres
+DB_CONNECTION=mariadb
+DB_HOST=mariadb
 DB_DATABASE=fotobook
 DB_USERNAME=fotobook
 DB_PASSWORD=secret

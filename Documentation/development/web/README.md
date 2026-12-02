@@ -25,7 +25,7 @@
 |-----------|------------|---------|
 | **Framework** | Laravel | 12.x |
 | **Language** | PHP | 8.4 |
-| **Database** | PostgreSQL | 16 |
+| **Database** | MariaDB | 11.8 |
 | **Cache** | Redis | 7 |
 | **Message Queue** | RabbitMQ | 3.13 |
 | **Frontend Build** | Vite | 6.x |
@@ -217,7 +217,7 @@ web/
                           │ gallery_id (FK)─│───────────────────────────┘
                           │ client_name     │
                           │ client_email    │
-                          │ selected_       │ (JSONB array of picture IDs)
+                          │ selected_       │ (JSON array of picture IDs)
                           │   picture_ids   │
                           │ created_at      │
                           │ updated_at      │

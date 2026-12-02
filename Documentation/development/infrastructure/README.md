@@ -42,8 +42,8 @@
 │    │                         │                                  │           │
 │    ▼                         ▼                                  ▼           │
 │  ┌──────────┐          ┌──────────┐                      ┌──────────┐      │
-│  │ POSTGRES │          │ RABBITMQ │                      │  REDIS   │      │
-│  │  :5432   │          │  :5672   │                      │  :6379   │      │
+│  │ MARIADB  │          │ RABBITMQ │                      │  REDIS   │      │
+│  │  :3306   │          │  :5672   │                      │  :6379   │      │
 │  │          │          │  (AMQP)  │                      │          │      │
 │  └──────────┘          └────┬─────┘                      └──────────┘      │
 │                             │                                               │
@@ -83,7 +83,7 @@
 
 | Service | Image | Container | Ports | Purpose |
 |---------|-------|-----------|-------|---------|
-| `postgres` | postgres:16-alpine | fotobook_postgres | 5432 | Database |
+| `mariadb` | mariadb:11.8 | fotobook_mariadb | 3306 | Database |
 | `redis` | redis:7-alpine | fotobook_redis | 6379 | Cache/Sessions |
 | `rabbitmq` | rabbitmq:3.13-management-alpine | fotobook_rabbitmq | 5672, 15672 | Message Queue |
 | `app` | Custom PHP 8.4-FPM | fotobook_app | 9000 | Laravel App |
@@ -95,21 +95,21 @@
 
 ### Service Details
 
-#### PostgreSQL
+#### MariaDB
 ```yaml
-postgres:
-  image: postgres:16-alpine
-  container_name: fotobook_postgres
+mariadb:
+  image: mariadb:11.8
+  container_name: fotobook_mariadb
   environment:
-    POSTGRES_DB: ${DB_DATABASE:-fotobook}
-    POSTGRES_USER: ${DB_USERNAME:-fotobook}
-    POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+    MARIADB_DATABASE: ${DB_DATABASE:-fotobook}
+    MARIADB_USER: ${DB_USERNAME:-fotobook}
+    MARIADB_PASSWORD: ${DB_PASSWORD:-secret}
   volumes:
-    - postgres_data:/var/lib/postgresql/data
+    - mariadb_data:/var/lib/mysql
   ports:
-    - "127.0.0.1:5432:5432"
+    - "127.0.0.1:3306:3306"
   healthcheck:
-    test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-fotobook}"]
+    test: ["CMD-SHELL", "healthcheck.sh -U ${DB_USERNAME:-fotobook}"]
     interval: 10s
     timeout: 5s
     retries: 5
@@ -165,7 +165,7 @@ app:
     - ./web:/var/www/html
     - ./web/storage/app/public:/var/www/html/storage/app/public
   depends_on:
-    postgres:
+    mariadb:
       condition: service_healthy
     redis:
       condition: service_healthy
@@ -195,10 +195,10 @@ networks:
 | From | To | Method | Port |
 |------|-----|--------|------|
 | nginx | app | FastCGI | 9000 |
-| app | postgres | TCP | 5432 |
+| app | mariadb | TCP | 3306 |
 | app | redis | TCP | 6379 |
 | app | rabbitmq | AMQP | 5672 |
-| workers | postgres | TCP | 5432 |
+| workers | mariadb | TCP | 3306 |
 | workers | rabbitmq | AMQP | 5672 |
 
 ### Host Port Bindings
@@ -207,7 +207,7 @@ networks:
 |---------|--------------|----------------|--------|
 | nginx | 0.0.0.0:80 | 80 | Public HTTP |
 | nginx | 0.0.0.0:443 | 443 | Public HTTPS |
-| postgres | 127.0.0.1:5432 | 5432 | Localhost only |
+| mariadb | 127.0.0.1:3306 | 3306 | Localhost only |
 | redis | 127.0.0.1:6379 | 6379 | Localhost only |
 | rabbitmq | 127.0.0.1:5672 | 5672 | Localhost only |
 | rabbitmq | 127.0.0.1:15672 | 15672 | Localhost only |
@@ -221,7 +221,7 @@ networks:
 
 ```yaml
 volumes:
-  postgres_data:    # PostgreSQL data persistence
+  mariadb_data:    # MariaDB data persistence
   redis_data:       # Redis AOF persistence
   rabbitmq_data:    # RabbitMQ message persistence
 ```
@@ -239,15 +239,15 @@ volumes:
 ### Volume Backup
 
 ```bash
-# Backup PostgreSQL
-docker exec fotobook_postgres pg_dump -U fotobook fotobook > backup.sql
+# Backup MariaDB
+docker exec fotobook_mariadb mariadb-dump -ufotobook -p fotobook > backup.sql
 
 # Backup Redis
 docker exec fotobook_redis redis-cli BGSAVE
 
 # Backup all volumes
-docker run --rm -v fotobook_postgres_data:/data -v $(pwd):/backup alpine \
-  tar czf /backup/postgres_backup.tar.gz /data
+docker run --rm -v fotobook_mariadb_data:/data -v $(pwd):/backup alpine \
+  tar czf /backup/mariadb_backup.tar.gz /data
 ```
 
 ---
@@ -555,9 +555,9 @@ APP_ENV=production
 APP_DEBUG=false
 APP_URL=https://yourdomain.com
 
-DB_CONNECTION=pgsql
-DB_HOST=postgres
-DB_PORT=5432
+DB_CONNECTION=mariadb
+DB_HOST=mariadb
+DB_PORT=3306
 DB_DATABASE=fotobook
 DB_USERNAME=fotobook
 DB_PASSWORD=secure_password_here
@@ -670,14 +670,14 @@ docker compose exec app php artisan rabbitmq:upload-worker
 ### Database
 
 ```bash
-# PostgreSQL CLI
-docker compose exec postgres psql -U fotobook -d fotobook
+# MariaDB CLI
+docker compose exec mariadb mariadb -ufotobook -p fotobook
 
 # Backup database
-docker compose exec postgres pg_dump -U fotobook fotobook > backup.sql
+docker compose exec mariadb mariadb-dump -ufotobook -p fotobook > backup.sql
 
 # Restore database
-docker compose exec -T postgres psql -U fotobook fotobook < backup.sql
+docker compose exec -T mariadb mariadb -ufotobook -p fotobook < backup.sql
 ```
 
 ### Redis
@@ -718,7 +718,7 @@ open http://localhost:15672
 │           STARTUP ORDER                 │
 ├─────────────────────────────────────────┤
 │                                         │
-│  1. postgres (healthcheck: pg_isready)  │
+│  1. mariadb (healthcheck: healthcheck.sh)  │
 │         ↓                               │
 │  2. redis (healthcheck: redis-cli ping) │
 │         ↓                               │
@@ -740,7 +740,7 @@ open http://localhost:15672
 | `GET /health` | Nginx + PHP | 200 OK |
 | `GET /rabbitmq/` | RabbitMQ UI | 200 + HTML |
 | `redis-cli PING` | Redis | PONG |
-| `pg_isready` | PostgreSQL | Ready |
+| `healthcheck.sh` | MariaDB | Ready |
 
 ---
 
@@ -770,8 +770,8 @@ docker compose exec app chmod -R 775 storage bootstrap/cache
 ### Database Connection Failed
 
 ```bash
-# Verify PostgreSQL is running
-docker compose exec postgres pg_isready
+# Verify MariaDB is running
+docker compose exec mariadb healthcheck.sh --connect
 
 # Check connection from app
 docker compose exec app php artisan tinker

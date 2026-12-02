@@ -1,24 +1,25 @@
 services:
   # =============================================================================
-  # PostgreSQL Database
+  # MariaDB Database (same engine and version as production: Hostinger, MariaDB 11.8)
   # =============================================================================
-  postgres:
-    image: postgres:16-alpine
-    container_name: fotobook_postgres
+  mariadb:
+    image: mariadb:11.8
+    container_name: fotobook_mariadb
     restart: unless-stopped
     environment:
-      POSTGRES_DB: ${DB_DATABASE:-fotobook}
-      POSTGRES_USER: ${DB_USERNAME:-fotobook}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:-secret}
+      MARIADB_DATABASE: ${DB_DATABASE:-fotobook}
+      MARIADB_USER: ${DB_USERNAME:-fotobook}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-secret}
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-secret}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - mariadb_data:/var/lib/mysql
     ports:
-      - "${BIND_IP:-0.0.0.0}:${DB_PORT:-5432}:5432"
+      - "${BIND_IP:-0.0.0.0}:${DB_PORT:-3306}:3306"
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U ${DB_USERNAME:-fotobook} -d ${DB_DATABASE:-fotobook}"]
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
       interval: 10s
       timeout: 5s
-      retries: 5
+      retries: 10
     networks:
       - fotobook_network
 
@@ -85,9 +86,9 @@ services:
       APP_ENV: ${APP_ENV:-production}
       APP_DEBUG: ${APP_DEBUG:-false}
       APP_URL: ${APP_URL:-http://localhost}
-      DB_CONNECTION: pgsql
-      DB_HOST: postgres
-      DB_PORT: 5432
+      DB_CONNECTION: mariadb
+      DB_HOST: mariadb
+      DB_PORT: 3306
       DB_DATABASE: ${DB_DATABASE:-fotobook}
       DB_USERNAME: ${DB_USERNAME:-fotobook}
       DB_PASSWORD: ${DB_PASSWORD:-secret}
@@ -100,7 +101,7 @@ services:
       - ./web:/var/www/html
       - ./web/storage/app/public:/var/www/html/storage/app/public
     depends_on:
-      postgres:
+      mariadb:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -144,9 +145,9 @@ services:
     command: php artisan queue:work --sleep=3 --tries=3 --max-time=3600
     environment:
       APP_ENV: ${APP_ENV:-production}
-      DB_CONNECTION: pgsql
-      DB_HOST: postgres
-      DB_PORT: 5432
+      DB_CONNECTION: mariadb
+      DB_HOST: mariadb
+      DB_PORT: 3306
       DB_DATABASE: ${DB_DATABASE:-fotobook}
       DB_USERNAME: ${DB_USERNAME:-fotobook}
       DB_PASSWORD: ${DB_PASSWORD:-secret}
@@ -156,7 +157,7 @@ services:
     volumes:
       - ./web:/var/www/html
     depends_on:
-      postgres:
+      mariadb:
         condition: service_healthy
       redis:
         condition: service_healthy
@@ -177,9 +178,9 @@ services:
     command: php artisan rabbitmq:image-worker
     environment:
       APP_ENV: ${APP_ENV:-production}
-      DB_CONNECTION: pgsql
-      DB_HOST: postgres
-      DB_PORT: 5432
+      DB_CONNECTION: mariadb
+      DB_HOST: mariadb
+      DB_PORT: 3306
       DB_DATABASE: ${DB_DATABASE:-fotobook}
       DB_USERNAME: ${DB_USERNAME:-fotobook}
       DB_PASSWORD: ${DB_PASSWORD:-secret}
@@ -210,9 +211,9 @@ services:
     command: php artisan rabbitmq:upload-worker
     environment:
       APP_ENV: ${APP_ENV:-production}
-      DB_CONNECTION: pgsql
-      DB_HOST: postgres
-      DB_PORT: 5432
+      DB_CONNECTION: mariadb
+      DB_HOST: mariadb
+      DB_PORT: 3306
       DB_DATABASE: ${DB_DATABASE:-fotobook}
       DB_USERNAME: ${DB_USERNAME:-fotobook}
       DB_PASSWORD: ${DB_PASSWORD:-secret}
@@ -222,7 +223,7 @@ services:
     volumes:
       - ./web:/var/www/html
     depends_on:
-      postgres:
+      mariadb:
         condition: service_healthy
       rabbitmq:
         condition: service_healthy
@@ -259,7 +260,7 @@ networks:
 # Volumes
 # =============================================================================
 volumes:
-  postgres_data:
+  mariadb_data:
     driver: local
   redis_data:
     driver: local

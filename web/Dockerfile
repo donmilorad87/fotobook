@@ -53,7 +53,6 @@ FROM php:8.4-fpm-alpine AS app
 
 # Install system dependencies
 RUN apk add --no-cache \
-    libpq-dev \
     libpng-dev \
     libjpeg-turbo-dev \
     libwebp-dev \
@@ -74,8 +73,7 @@ RUN docker-php-ext-configure gd \
 
 RUN docker-php-ext-install \
     pdo \
-    pdo_pgsql \
-    pgsql \
+    pdo_mysql \
     gd \
     bcmath \
     intl \

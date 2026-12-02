@@ -8,7 +8,7 @@ use RuntimeException;
 abstract class TestCase extends BaseTestCase
 {
     /**
-     * The Docker container exports DB_CONNECTION=pgsql and APP_ENV=production, which win over phpunit.xml.
+     * The Docker container exports DB_CONNECTION=mariadb and APP_ENV=production, which win over phpunit.xml.
      * Tests must never touch that database (RefreshDatabase would wipe it), so the test values are set here.
      */
     private const TEST_ENV = ['APP_ENV' => 'testing', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => ':memory:'];

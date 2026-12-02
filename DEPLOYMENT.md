@@ -54,7 +54,7 @@ php artisan config:cache        # apply (only once the app is deployed)
 
 **Payments are off in production** (`PRICING=false`): every account is free and unlimited, the pricing and checkout pages and the Stripe webhook answer 404, and no payment link is shown. Locally `PRICING=true` keeps the free-plan limits and Stripe (test mode). To charge in production later, set it to `true`, fill in the `STRIPE_*` values and run `php artisan config:cache`.
 
-Never change `APP_KEY` after the first deploy. Differences from local Docker: MariaDB instead of PostgreSQL, sessions/cache/queue in the database instead of Redis, and RabbitMQ at CloudAMQP over TLS (`RABBITMQ_SSL=true`, port `5671`) instead of the local container.
+Never change `APP_KEY` after the first deploy. Same database engine as local Docker (MariaDB 11.8). Differences: sessions/cache/queue in the database instead of Redis, and RabbitMQ at CloudAMQP over TLS (`RABBITMQ_SSL=true`, port `5671`) instead of the local container.
 
 `REDIS_ENABLED=false` and `RABBITMQ_ENABLED=false` are the production defaults: no picture cache, and images are uploaded to Google Drive inside the request, so CloudAMQP and the cron job in step 4 are only needed if you set `RABBITMQ_ENABLED=true`.
 

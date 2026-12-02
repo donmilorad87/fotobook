@@ -126,8 +126,8 @@ A cross-platform desktop application (Windows, macOS, Linux) for:
 │  │                         Docker Compose                               │   │
 │  │                                                                      │   │
 │  │  ┌──────────┐  ┌──────────┐  ┌──────────┐  ┌──────────┐            │   │
-│  │  │  Nginx   │  │ PHP-FPM  │  │ Postgres │  │  Redis   │            │   │
-│  │  │  :8000   │──│  :9000   │──│  :5432   │  │  :6379   │            │   │
+│  │  │  Nginx   │  │ PHP-FPM  │  │ MariaDB  │  │  Redis   │            │   │
+│  │  │  :8000   │──│  :9000   │──│  :3306   │  │  :6379   │            │   │
 │  │  │          │  │ (Laravel)│  │          │  │          │            │   │
 │  │  └──────────┘  └──────────┘  └──────────┘  └──────────┘            │   │
 │  │                     │                                                │   │
@@ -260,7 +260,7 @@ A cross-platform desktop application (Windows, macOS, Linux) for:
 |-----------|------------|---------|
 | Framework | Laravel | 12.x |
 | Language | PHP | 8.3 |
-| Database | PostgreSQL | 16 |
+| Database | MariaDB | 11.8 |
 | Cache/Session | Redis | 7 |
 | Web Server | Nginx | Alpine |
 | CSS | Pure SCSS | - |
@@ -459,12 +459,12 @@ fotobook/
 
 ## Database Schema
 
-### PostgreSQL (Web Application)
+### MariaDB (Web Application)
 
 ```sql
 -- Users table
 CREATE TABLE users (
-    id BIGSERIAL PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(255) NOT NULL,
     email VARCHAR(255) UNIQUE NOT NULL,
     email_verified_at TIMESTAMP,
@@ -481,7 +481,7 @@ CREATE TABLE users (
 
 -- Galleries table
 CREATE TABLE galleries (
-    id BIGSERIAL PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT REFERENCES users(id) ON DELETE CASCADE,
     name VARCHAR(255) NOT NULL,
     slug VARCHAR(255) UNIQUE NOT NULL,
@@ -491,7 +491,7 @@ CREATE TABLE galleries (
 
 -- Pictures table
 CREATE TABLE pictures (
-    id BIGSERIAL PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     gallery_id BIGINT REFERENCES galleries(id) ON DELETE CASCADE,
     original_filename VARCHAR(255) NOT NULL,
     google_drive_url TEXT,
@@ -503,11 +503,11 @@ CREATE TABLE pictures (
 
 -- Orders table
 CREATE TABLE orders (
-    id BIGSERIAL PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     gallery_id BIGINT REFERENCES galleries(id) ON DELETE CASCADE,
     client_name VARCHAR(255) NOT NULL,
     client_email VARCHAR(255) NOT NULL,
-    selected_picture_ids JSONB NOT NULL DEFAULT '[]',
+    selected_picture_ids JSON NOT NULL DEFAULT '[]',
     created_at TIMESTAMP,
     updated_at TIMESTAMP
 );
@@ -763,7 +763,7 @@ Response (200):
 
 | Service | Description | Port |
 |---------|-------------|------|
-| `postgres` | PostgreSQL 16 database | 5432 |
+| `mariadb` | MariaDB 11.8 database | 3306 |
 | `redis` | Redis 7 cache/session store | 6379 |
 | `app` | PHP-FPM (Laravel application) | 9000 |
 | `nginx` | Nginx web server | 8000 |
@@ -788,8 +788,8 @@ docker compose exec app php artisan <command>
 # Run composer commands
 docker compose exec app composer <command>
 
-# Access PostgreSQL
-docker compose exec postgres psql -U fotobook -d fotobook
+# Access MariaDB
+docker compose exec mariadb mariadb -ufotobook -p fotobook
 
 # Rebuild containers
 docker compose build --no-cache
@@ -942,7 +942,7 @@ flutter test --coverage
 ### Database Security
 - Prepared statements prevent SQL injection
 - Database credentials in environment variables
-- PostgreSQL with strong password required
+- MariaDB with strong password required
 
 ### Desktop App Security
 - API tokens stored in OS secure storage

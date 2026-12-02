@@ -196,7 +196,7 @@ jobs:
           mkdir -p storage/app/public
           chmod -R a+rwX storage bootstrap/cache
 
-      - name: Start the Docker stack (PostgreSQL, Redis, RabbitMQ, app, workers, nginx)
+      - name: Start the Docker stack (MariaDB, Redis, RabbitMQ, app, workers, nginx)
         run: |
           docker compose up -d --build --wait --wait-timeout 600
           # The app container migrates and creates the admin account before php-fpm starts answering.
