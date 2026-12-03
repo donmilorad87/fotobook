@@ -853,6 +853,22 @@ The same runs are in the browser under the repository's **Actions** tab.
 **If a deploy fails** the site stays in maintenance mode (never half-deployed). Fix the cause, commit, and release
 the next version (`npm version patch`); a tag can never be reused or be lower than an earlier one.
 
+## 1. Commit all the pending changes
+git add -A
+git commit -m "Selection email, new-orders badge, device name in orders, session-expired login, public link fix"
+
+## 2. Bump the version: creates the "Release 0.0.7" commit and the v0.0.7 tag
+npm version patch
+
+## 3. Push the commit and the tag together: tests, deploy, app builds
+git push origin master --follow-tags
+
+## 4. Watch the run (pick "🚀 Release v0.0.7" from the list)
+gh run watch -R donmilorad87/fotobook --exit-status
+
+## 5. When it finishes, check the three app files are attached
+gh release view v0.0.7 -R donmilorad87/fotobook
+
 ### Building Desktop App with Docker
 
 ```bash

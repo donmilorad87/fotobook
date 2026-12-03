@@ -4,7 +4,8 @@ name: CI/CD
 #   desktop app tests, Playwright E2E against the Docker stack). Never deploys.
 # Push a release tag vX.Y.Z                          → the same, then 🏷️ Release check, then 🚀 Deploy.
 #   The tag also builds the desktop app for Linux, Windows and macOS and attaches the three files to the GitHub
-#   release; the site's Download page links to releases/latest/download/<file>. The deploy does not wait for them.
+#   release; the site's Download page links to releases/latest/download/<file>. The deploy waits for them: the
+#   site is only updated after all three apps were built and published, so site and apps always change together.
 #   Release check: tag == "v" + package.json version, higher than every earlier release, commit already on master.
 # The version-bump commit of `npm version` ("Release X.Y.Z") pushed to master is skipped: its tag's run tests it.
 # A merged pull request IS a push to master, so "push to master" covers both "pushed" and "PR merged".
@@ -432,8 +433,9 @@ jobs:
 
   deploy:
     name: 🚀 Deploy to fotobook.blazingsun.space
-    # Nothing reaches the server unless every test job passed first.
-    needs: [lint, bundle, release, e2e, desktop]
+    # Nothing reaches the server unless every test job passed and all three desktop apps were built and published
+    # (a new site must never be live while its apps are missing). `apps` is listed so one failed system stops it.
+    needs: [lint, bundle, release, e2e, desktop, apps, publish-apps]
     if: startsWith(github.ref, 'refs/tags/')
     runs-on: ubuntu-24.04
     environment:

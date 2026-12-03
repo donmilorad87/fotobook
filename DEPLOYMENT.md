@@ -107,8 +107,10 @@ Other root commands: `npm test` (web unit and feature tests in the local contain
 Every release tag also builds the desktop app on GitHub's Linux, Windows and macOS machines and attaches three files
 to the GitHub release: `fotobook-linux-x64.tar.gz`, `fotobook-windows-x64.zip`, `fotobook-macos.zip`. The site's
 Download page links to `https://github.com/donmilorad87/fotobook/releases/latest/download/<file>`, so it always
-serves the newest build without storing anything on the web server. The web deploy does not wait for these builds;
-if one system fails to build, the other two are still published. The apps are not code-signed, so Windows and macOS
+serves the newest build without storing anything on the web server. The web deploy waits for these builds: the site is
+updated only after all three apps were built and published, so a new site is never live without its apps. If one
+system fails to build, the other two are still published but the site is not deployed; fix the build and release
+the next version. The apps are not code-signed, so Windows and macOS
 ask the user to confirm the first start (the Download page explains how).
 
 ### Tests that gate a deploy
