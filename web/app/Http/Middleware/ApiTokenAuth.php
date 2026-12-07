@@ -17,7 +17,7 @@ class ApiTokenAuth
     {
         $token = $request->bearerToken();
 
-        if (!$token) {
+        if (! $token) {
             return response()->json([
                 'error' => 'Unauthorized',
                 'message' => 'No API token provided.',
@@ -28,7 +28,7 @@ class ApiTokenAuth
         $hashedToken = hash('sha256', $token);
         $user = User::where('api_token', $hashedToken)->first();
 
-        if (!$user) {
+        if (! $user) {
             return response()->json([
                 'error' => 'Unauthorized',
                 'message' => 'Invalid API token.',
@@ -36,7 +36,7 @@ class ApiTokenAuth
         }
 
         // Check if Google is connected (required for API operations)
-        if (!$user->isGoogleConnected()) {
+        if (! $user->isGoogleConnected()) {
             return response()->json([
                 'error' => 'Forbidden',
                 'message' => 'Google account not connected. Please connect via web app first.',

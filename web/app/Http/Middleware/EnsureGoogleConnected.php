@@ -16,11 +16,11 @@ class EnsureGoogleConnected
     {
         $user = $request->user();
 
-        if (!$user) {
+        if (! $user) {
             return redirect()->route('login');
         }
 
-        if (!$user->isGoogleConnected()) {
+        if (! $user->isGoogleConnected()) {
             return redirect()->route('google.connect')
                 ->with('warning', 'Please connect your Google account to continue.');
         }

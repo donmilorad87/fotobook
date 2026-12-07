@@ -22,21 +22,21 @@ class AuthController extends Controller
 
         $user = User::where('email', $validated['email'])->first();
 
-        if (!$user || !Hash::check($validated['password'], $user->password)) {
+        if (! $user || ! Hash::check($validated['password'], $user->password)) {
             return response()->json([
                 'error' => 'Invalid credentials',
                 'message' => 'The provided email or password is incorrect.',
             ], 401);
         }
 
-        if (!$user->hasVerifiedEmail()) {
+        if (! $user->hasVerifiedEmail()) {
             return response()->json([
                 'error' => 'Email not verified',
                 'message' => 'Please verify your email address via the web app first.',
             ], 403);
         }
 
-        if (!$user->isGoogleConnected()) {
+        if (! $user->isGoogleConnected()) {
             return response()->json([
                 'error' => 'Google not connected',
                 'message' => 'Please connect your Google account via the web app first.',

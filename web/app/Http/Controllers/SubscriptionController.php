@@ -45,15 +45,17 @@ class SubscriptionController extends Controller
         try {
             // Create checkout session (works for both new and extending subscriptions)
             $session = $this->stripeService->createCheckoutSession($user, $validated['plan']);
+
             return redirect($session->url);
         } catch (\Exception $e) {
-            \Log::error('Stripe checkout error: ' . $e->getMessage(), [
+            \Log::error('Stripe checkout error: '.$e->getMessage(), [
                 'user_id' => $user->id,
                 'plan' => $validated['plan'],
                 'trace' => $e->getTraceAsString(),
             ]);
+
             return redirect()->route('pricing')
-                ->with('error', 'Unable to start checkout: ' . $e->getMessage());
+                ->with('error', 'Unable to start checkout: '.$e->getMessage());
         }
     }
 
@@ -72,7 +74,7 @@ class SubscriptionController extends Controller
                 $this->stripeService->extendSubscriptionFromCheckout($sessionId, $plan, $user);
             } catch (\Exception $e) {
                 // Log error but don't fail - webhook may handle it later
-                \Log::warning('Failed to extend subscription from checkout: ' . $e->getMessage());
+                \Log::warning('Failed to extend subscription from checkout: '.$e->getMessage());
             }
         }
 
@@ -86,13 +88,14 @@ class SubscriptionController extends Controller
     {
         $user = auth()->user();
 
-        if (!$user->stripe_customer_id) {
+        if (! $user->stripe_customer_id) {
             return redirect()->route('pricing')
                 ->with('warning', 'No billing history found.');
         }
 
         try {
             $session = $this->stripeService->createBillingPortalSession($user);
+
             return redirect($session->url);
         } catch (\Exception $e) {
             return redirect()->route('profile.edit')
@@ -108,9 +111,9 @@ class SubscriptionController extends Controller
         $user = auth()->user();
         $cancellationDays = config('subscription.cancellation_period_days', 15);
 
-        if (!$user->canCancelSubscription()) {
+        if (! $user->canCancelSubscription()) {
             return redirect()->route('pricing')
-                ->with('error', 'Cancellation period has expired. You can only cancel within the first ' . $cancellationDays . ' days.');
+                ->with('error', 'Cancellation period has expired. You can only cancel within the first '.$cancellationDays.' days.');
         }
 
         try {

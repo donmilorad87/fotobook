@@ -58,7 +58,7 @@ class GoogleAuthController extends Controller
 
         if ($request->has('error')) {
             return redirect()->route('google.connect')
-                ->with('error', 'Failed to connect Google account: ' . $request->get('error'));
+                ->with('error', 'Failed to connect Google account: '.$request->get('error'));
         }
 
         try {
@@ -78,10 +78,10 @@ class GoogleAuthController extends Controller
             ]);
 
             return redirect()->route('dashboard')
-                ->with('success', 'Google Drive connected: ' . $googleUser->email);
+                ->with('success', 'Google Drive connected: '.$googleUser->email);
         } catch (\Exception $e) {
             return redirect()->route('google.connect')
-                ->with('error', 'Failed to connect Google account: ' . $e->getMessage());
+                ->with('error', 'Failed to connect Google account: '.$e->getMessage());
         }
     }
 

@@ -13,6 +13,7 @@ class GalleryController extends Controller
     public function __construct(
         private GalleryService $galleryService
     ) {}
+
     /**
      * List all galleries for the authenticated user.
      */

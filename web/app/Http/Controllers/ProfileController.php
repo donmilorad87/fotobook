@@ -40,7 +40,7 @@ class ProfileController extends Controller
         $user->name = $validated['name'];
         $user->email = $validated['email'];
 
-        if (!empty($validated['new_password'])) {
+        if (! empty($validated['new_password'])) {
             $user->password = Hash::make($validated['new_password']);
         }
 

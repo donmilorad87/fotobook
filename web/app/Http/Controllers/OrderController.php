@@ -52,11 +52,11 @@ class OrderController extends Controller
 
         $order->markSeen();
 
-        $filename = 'order-' . $order->id . '-' . now()->format('Y-m-d') . '.json';
+        $filename = 'order-'.$order->id.'-'.now()->format('Y-m-d').'.json';
 
         return response($order->toExportJson(), 200, [
             'Content-Type' => 'application/json',
-            'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+            'Content-Disposition' => 'attachment; filename="'.$filename.'"',
         ]);
     }
 }

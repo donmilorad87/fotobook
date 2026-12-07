@@ -57,8 +57,9 @@ class GalleryController extends Controller
         $user = $request->user();
 
         // Check gallery limit for free tier
-        if (!$user->canCreateGallery()) {
+        if (! $user->canCreateGallery()) {
             $limits = $user->getSubscriptionLimits();
+
             return response()->json([
                 'error' => 'Gallery limit reached',
                 'message' => "You have reached the maximum of {$limits['max_galleries']} galleries on the free plan. Upgrade to create unlimited galleries.",
@@ -69,8 +70,9 @@ class GalleryController extends Controller
         }
 
         // Check picture count limit for this gallery
-        if (!$user->canCreateGalleryWithPictures($validated['total_images'])) {
+        if (! $user->canCreateGalleryWithPictures($validated['total_images'])) {
             $limits = $user->getSubscriptionLimits();
+
             return response()->json([
                 'error' => 'Picture limit exceeded',
                 'message' => "Free plan allows maximum {$limits['max_pictures_per_gallery']} pictures per gallery. Upgrade for unlimited pictures.",
@@ -177,7 +179,7 @@ class GalleryController extends Controller
                 ], 504);
             }
 
-            if (!($result['success'] ?? false)) {
+            if (! ($result['success'] ?? false)) {
                 return response()->json([
                     'error' => 'Failed to upload image',
                     'message' => $result['error'] ?? 'Unknown error',

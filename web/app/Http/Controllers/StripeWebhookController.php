@@ -26,6 +26,7 @@ class StripeWebhookController extends Controller
             Log::error('Stripe webhook signature verification failed', [
                 'error' => $e->getMessage(),
             ]);
+
             return response('Invalid signature', 400);
         }
 
