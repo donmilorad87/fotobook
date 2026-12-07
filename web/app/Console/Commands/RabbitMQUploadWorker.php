@@ -22,6 +22,7 @@ class RabbitMQUploadWorker extends Command
     protected $description = 'Process image upload requests from RabbitMQ queue';
 
     private RabbitMQService $rabbitMQ;
+
     private ImageUploadHandler $uploadHandler;
 
     public function __construct(RabbitMQService $rabbitMQ, ImageUploadHandler $uploadHandler)
@@ -36,7 +37,7 @@ class RabbitMQUploadWorker extends Command
      */
     public function handle(): int
     {
-        if (!config('features.rabbitmq')) {
+        if (! config('features.rabbitmq')) {
             $this->warn('RabbitMQ is switched off (RABBITMQ_ENABLED=false); this worker has nothing to do.');
 
             return Command::SUCCESS;
@@ -93,6 +94,7 @@ class RabbitMQUploadWorker extends Command
                 'error' => 'Missing required fields',
             ]);
             $this->rabbitMQ->ack($message);
+
             return;
         }
 

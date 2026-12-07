@@ -22,7 +22,9 @@ class RabbitMQImageWorker extends Command
     protected $description = 'Process image fetch requests from RabbitMQ queue';
 
     private RabbitMQService $rabbitMQ;
+
     private ImageFetchHandler $imageHandler;
+
     private ImageCacheService $imageCache;
 
     public function __construct(RabbitMQService $rabbitMQ, ImageFetchHandler $imageHandler, ImageCacheService $imageCache)
@@ -38,7 +40,7 @@ class RabbitMQImageWorker extends Command
      */
     public function handle(): int
     {
-        if (!config('features.rabbitmq')) {
+        if (! config('features.rabbitmq')) {
             $this->warn('RabbitMQ is switched off (RABBITMQ_ENABLED=false); this worker has nothing to do.');
 
             return Command::SUCCESS;
@@ -76,13 +78,14 @@ class RabbitMQImageWorker extends Command
     {
         $body = json_decode($message->getBody(), true);
 
-        if (!isset($body['file_id'])) {
+        if (! isset($body['file_id'])) {
             Log::warning('RabbitMQ: Received message without file_id');
             $this->rabbitMQ->publishImageResponse($message, [
                 'success' => false,
                 'error' => 'Missing file_id',
             ]);
             $this->rabbitMQ->ack($message);
+
             return;
         }
 
@@ -95,6 +98,7 @@ class RabbitMQImageWorker extends Command
             $this->info("Cache hit for: {$fileId}");
             $this->rabbitMQ->publishImageResponse($message, $cachedData);
             $this->rabbitMQ->ack($message);
+
             return;
         }
 
@@ -107,6 +111,7 @@ class RabbitMQImageWorker extends Command
                 'error' => 'Failed to fetch image from Google Drive',
             ]);
             $this->rabbitMQ->ack($message);
+
             return;
         }
 
