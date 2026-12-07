@@ -56,7 +56,8 @@ class Transaction extends Model
     {
         $amount = $this->amount / 100;
         $sign = $this->type === 'refund' ? '-' : '';
-        return $sign . number_format($amount, 2) . ' ' . strtoupper($this->currency);
+
+        return $sign.number_format($amount, 2).' '.strtoupper($this->currency);
     }
 
     /**
@@ -132,7 +133,7 @@ class Transaction extends Model
             'currency' => 'eur',
             'plan' => $plan,
             'status' => 'succeeded',
-            'description' => 'Subscription payment for ' . ($plan === 'yearly' ? '1 year' : '1 month'),
+            'description' => 'Subscription payment for '.($plan === 'yearly' ? '1 year' : '1 month'),
         ]);
     }
 

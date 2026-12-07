@@ -92,7 +92,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function isGoogleConnected(): bool
     {
-        return !empty($this->google_access_token);
+        return ! empty($this->google_access_token);
     }
 
     /**
@@ -100,11 +100,11 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function isGoogleTokenExpired(): bool
     {
-        if (!$this->isGoogleConnected()) {
+        if (! $this->isGoogleConnected()) {
             return true;
         }
 
-        if (!$this->google_token_expires_at) {
+        if (! $this->google_token_expires_at) {
             return true;
         }
 
@@ -119,7 +119,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function checkAndRefreshGoogleToken(): array
     {
         // Not connected at all
-        if (!$this->isGoogleConnected()) {
+        if (! $this->isGoogleConnected()) {
             return [
                 'status' => 'not_connected',
                 'message' => 'Google account not connected',
@@ -128,7 +128,7 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         // Token not expired - all good
-        if (!$this->isGoogleTokenExpired()) {
+        if (! $this->isGoogleTokenExpired()) {
             return [
                 'status' => 'valid',
                 'message' => 'Google connection is active',
@@ -185,7 +185,7 @@ class User extends Authenticatable implements MustVerifyEmail
             return false;
         }
 
-        $client = new GoogleClient();
+        $client = new GoogleClient;
         $client->setClientId(config('services.google.client_id'));
         $client->setClientSecret(config('services.google.client_secret'));
 
@@ -209,7 +209,8 @@ class User extends Authenticatable implements MustVerifyEmail
             return true;
         } catch (\Exception $e) {
             // Log the error for debugging
-            \Log::warning('Google token refresh failed for user ' . $this->id . ': ' . $e->getMessage());
+            \Log::warning('Google token refresh failed for user '.$this->id.': '.$e->getMessage());
+
             return false;
         }
     }
@@ -282,11 +283,11 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function canCancelSubscription(): bool
     {
-        if (!$this->hasActiveSubscription()) {
+        if (! $this->hasActiveSubscription()) {
             return false;
         }
 
-        if (!$this->first_subscription_at) {
+        if (! $this->first_subscription_at) {
             return false;
         }
 
@@ -301,7 +302,7 @@ class User extends Authenticatable implements MustVerifyEmail
      */
     public function getDaysToCancelSubscription(): int
     {
-        if (!$this->hasActiveSubscription() || !$this->first_subscription_at) {
+        if (! $this->hasActiveSubscription() || ! $this->first_subscription_at) {
             return 0;
         }
 
@@ -318,7 +319,7 @@ class User extends Authenticatable implements MustVerifyEmail
     public function getSubscriptionLimits(): array
     {
         // Payments switched off: nobody can pay, so nobody is limited.
-        if (!config('subscription.payments_enabled') || $this->hasActiveSubscription()) {
+        if (! config('subscription.payments_enabled') || $this->hasActiveSubscription()) {
             return config('subscription.limits.paid');
         }
 

@@ -12,14 +12,14 @@ class ImageUploadHandler
     /**
      * Upload an image to Google Drive and create picture record.
      *
-     * @param array $payload {
-     *     user_id: int,
-     *     gallery_id: int,
-     *     filename: string,
-     *     file_data: string (base64),
-     *     folder_id: string,
-     *     image_index: int
-     * }
+     * @param  array  $payload  {
+     *                          user_id: int,
+     *                          gallery_id: int,
+     *                          filename: string,
+     *                          file_data: string (base64),
+     *                          folder_id: string,
+     *                          image_index: int
+     *                          }
      * @return array{success: bool, picture_id?: int, filename?: string, error?: string}
      */
     public function handle(array $payload): array

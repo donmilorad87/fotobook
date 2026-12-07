@@ -38,10 +38,10 @@ class Gallery extends Model
     protected static function generateUniqueSlug(string $name): string
     {
         $baseSlug = Str::slug($name);
-        $slug = $baseSlug . '-' . Str::random(8);
+        $slug = $baseSlug.'-'.Str::random(8);
 
         while (static::where('slug', $slug)->exists()) {
-            $slug = $baseSlug . '-' . Str::random(8);
+            $slug = $baseSlug.'-'.Str::random(8);
         }
 
         return $slug;
@@ -85,6 +85,7 @@ class Gallery extends Model
     public function getCoverImageAttribute(): ?string
     {
         $firstPicture = $this->pictures()->first();
+
         return $firstPicture?->google_drive_url;
     }
 
@@ -94,6 +95,7 @@ class Gallery extends Model
     public function getCoverFileIdAttribute(): ?string
     {
         $firstPicture = $this->pictures()->first();
+
         return $firstPicture?->file_id;
     }
 

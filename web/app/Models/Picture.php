@@ -35,7 +35,7 @@ class Picture extends Model
      */
     public function isUploaded(): bool
     {
-        return !empty($this->google_drive_url);
+        return ! empty($this->google_drive_url);
     }
 
     /**
@@ -83,6 +83,7 @@ class Picture extends Model
         if (preg_match('/[?&]id=([^&]+)/', $url, $matches)) {
             return $matches[1];
         }
+
         return null;
     }
 }
