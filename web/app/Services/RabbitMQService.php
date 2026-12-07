@@ -2,18 +2,20 @@
 
 namespace App\Services;
 
+use Illuminate\Support\Facades\Log;
 use PhpAmqpLib\Channel\AMQPChannel;
 use PhpAmqpLib\Connection\AbstractConnection;
 use PhpAmqpLib\Connection\AMQPConnectionConfig;
 use PhpAmqpLib\Connection\AMQPConnectionFactory;
 use PhpAmqpLib\Exception\AMQPTimeoutException;
 use PhpAmqpLib\Message\AMQPMessage;
-use Illuminate\Support\Facades\Log;
 
 class RabbitMQService
 {
     private ?AbstractConnection $connection = null;
+
     private ?AMQPChannel $channel = null;
+
     private array $config;
 
     public function __construct()
@@ -27,7 +29,7 @@ class RabbitMQService
      */
     public function connectionConfig(): AMQPConnectionConfig
     {
-        $connectionConfig = new AMQPConnectionConfig();
+        $connectionConfig = new AMQPConnectionConfig;
         $connectionConfig->setHost($this->config['host']);
         $connectionConfig->setPort($this->config['port']);
         $connectionConfig->setUser($this->config['user']);
@@ -52,7 +54,7 @@ class RabbitMQService
      */
     public function getConnection(): AbstractConnection
     {
-        if ($this->connection === null || !$this->connection->isConnected()) {
+        if ($this->connection === null || ! $this->connection->isConnected()) {
             $this->connection = AMQPConnectionFactory::create($this->connectionConfig());
         }
 
@@ -76,7 +78,7 @@ class RabbitMQService
      */
     public function getChannel(): AMQPChannel
     {
-        if ($this->channel === null || !$this->channel->is_open()) {
+        if ($this->channel === null || ! $this->channel->is_open()) {
             $this->channel = $this->getConnection()->channel();
         }
 
@@ -133,7 +135,7 @@ class RabbitMQService
         $response = null;
         $responseReceived = false;
 
-        list($replyQueue, ,) = $channel->queue_declare(
+        [$replyQueue] = $channel->queue_declare(
             '',
             false,
             false,
@@ -170,7 +172,7 @@ class RabbitMQService
         $startTime = time();
         $timeout = $rpcConfig['timeout'];
 
-        while (!$responseReceived) {
+        while (! $responseReceived) {
             $channel->wait(null, false, $timeout);
 
             if ((time() - $startTime) >= $timeout) {
@@ -198,7 +200,7 @@ class RabbitMQService
         $response = null;
         $responseReceived = false;
 
-        list($replyQueue, ,) = $channel->queue_declare(
+        [$replyQueue] = $channel->queue_declare(
             '',
             false,
             false,
@@ -235,11 +237,11 @@ class RabbitMQService
         $startTime = time();
         $timeout = $rpcConfig['timeout'];
 
-        while (!$responseReceived) {
+        while (! $responseReceived) {
             $channel->wait(null, false, $timeout);
 
             if ((time() - $startTime) >= $timeout) {
-                Log::warning("RabbitMQ RPC upload timeout");
+                Log::warning('RabbitMQ RPC upload timeout');
                 break;
             }
         }

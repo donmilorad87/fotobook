@@ -17,13 +17,16 @@ use Google\Service\Drive\Permission;
 class GoogleDriveService
 {
     private GoogleClient $client;
+
     private GoogleDrive $driveService;
+
     private User $user;
+
     private const ROOT_FOLDER_NAME = 'fotobook';
 
     public function __construct(User $user)
     {
-        if (!$user->isGoogleConnected()) {
+        if (! $user->isGoogleConnected()) {
             throw new \RuntimeException('User has not connected Google account');
         }
 
@@ -34,7 +37,7 @@ class GoogleDriveService
 
     private function createGoogleClient(): GoogleClient
     {
-        $client = new GoogleClient();
+        $client = new GoogleClient;
         $client->setClientId(config('services.google.client_id'));
         $client->setClientSecret(config('services.google.client_secret'));
         $client->addScope(GoogleDrive::DRIVE);
@@ -165,14 +168,14 @@ class GoogleDriveService
     /**
      * Upload a file to Google Drive.
      *
-     * @param string $fileData Base64 encoded file data or file path
-     * @param string $filename Original filename
-     * @param string|null $folderId Parent folder ID
+     * @param  string  $fileData  Base64 encoded file data or file path
+     * @param  string  $filename  Original filename
+     * @param  string|null  $folderId  Parent folder ID
      * @return array{file_id: string, url: string}
      */
     public function uploadFile(string $fileData, string $filename, ?string $folderId = null): array
     {
-        $isBase64 = !file_exists($fileData);
+        $isBase64 = ! file_exists($fileData);
 
         if ($isBase64) {
             $content = base64_decode($fileData);
@@ -206,7 +209,7 @@ class GoogleDriveService
 
         return [
             'file_id' => $file->getId(),
-            'url' => 'https://drive.usercontent.google.com/download?id=' . $file->getId() . '&export=view&authuser=0',
+            'url' => 'https://drive.usercontent.google.com/download?id='.$file->getId().'&export=view&authuser=0',
         ];
     }
 

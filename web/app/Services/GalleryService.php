@@ -13,10 +13,9 @@ class GalleryService
     /**
      * Create a gallery with images uploaded from desktop app.
      *
-     * @param User $user The photographer
-     * @param string $name Gallery name
-     * @param array<UploadedFile> $images Array of uploaded files
-     * @return Gallery
+     * @param  User  $user  The photographer
+     * @param  string  $name  Gallery name
+     * @param  array<UploadedFile>  $images  Array of uploaded files
      */
     public function createGalleryWithImages(User $user, string $name, array $images): Gallery
     {
@@ -73,14 +72,13 @@ class GalleryService
      *
      * Returns array of invalidated image IDs for frontend cache invalidation.
      *
-     * @param Gallery $gallery
-     * @param User $user The gallery owner (for Google Drive access)
+     * @param  User  $user  The gallery owner (for Google Drive access)
      * @return array List of invalidated image IDs
      */
     public function deleteGallery(Gallery $gallery, User $user): array
     {
         // Invalidate Redis cache for all images before deletion
-        $imageCacheService = new ImageCacheService();
+        $imageCacheService = new ImageCacheService;
         $invalidatedIds = $imageCacheService->invalidateGalleryCache($gallery);
 
         // Delete folder from Google Drive (includes all files)
@@ -90,7 +88,7 @@ class GalleryService
                 $driveService->deleteFolder($gallery->google_drive_folder_id);
             } catch (\Exception $e) {
                 // Log error but continue with local deletion
-                \Log::warning('Failed to delete Google Drive folder: ' . $e->getMessage());
+                \Log::warning('Failed to delete Google Drive folder: '.$e->getMessage());
             }
         }
 

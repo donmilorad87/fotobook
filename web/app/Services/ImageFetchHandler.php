@@ -27,6 +27,7 @@ class ImageFetchHandler
         }
 
         Log::warning("Google Drive image fetch failed for all URLs: {$fileId}");
+
         return null;
     }
 
