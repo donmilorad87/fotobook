@@ -258,8 +258,8 @@ A cross-platform desktop application (Windows, macOS, Linux) for:
 
 | Component | Technology | Version |
 |-----------|------------|---------|
-| Framework | Laravel | 12.x |
-| Language | PHP | 8.3 |
+| Framework | Laravel | 13.x |
+| Language | PHP | 8.5 |
 | Database | MariaDB | 11.8 |
 | Cache/Session | Redis | 7 |
 | Web Server | Nginx | Alpine |
@@ -869,6 +869,32 @@ gh run watch -R donmilorad87/fotobook --exit-status
 ## 5. When it finishes, check the three app files are attached
 gh release view v0.0.7 -R donmilorad87/fotobook
 
+### Deploy without the tests (deploy-only flag)
+
+For a release whose code is already tested (a text change, a hotfix that cannot wait), the pipeline can skip every
+test job and only check the tag, build and deploy. Two ways to set the flag:
+
+```bash
+# 1. In the release commit's message: the tag's run sees it
+npm version patch -m "Release %s [deploy-only]"
+git push origin master --follow-tags
+
+# 2. Redeploying an existing tag by hand (or tick "Deploy only" in Actions → CI/CD → Run workflow)
+gh workflow run ci-cd.yml --ref v1.1.0 -f deploy_only=true
+```
+
+The release check (🏷️) still runs, and a failed build still stops the deploy. Nothing tests that release: use the
+flag only for changes the tests already passed on.
+
+**Web only (no desktop apps):** `[no-apps]` in the same message, or `-f skip_apps=true` / the "Web only" box, does
+not build or publish the Flutter desktop apps: only the web code is deployed, and the Download page keeps serving the
+apps of the previous release. Both flags can be used together:
+
+```bash
+npm version patch -m "Release %s [deploy-only] [no-apps]"
+gh workflow run ci-cd.yml --ref v1.1.0 -f deploy_only=true -f skip_apps=true
+```
+
 ### Building Desktop App with Docker
 
 ```bash
@@ -934,6 +960,9 @@ Route::middleware('auth')->group(function () {
 ---
 
 ## Testing
+
+Run tests by feature group (`tests/groups.json`): `npm run test:groups -- auth,payments`, `--list`, `all`;
+see DEPLOYMENT.md → Test groups.
 
 ### Web Application
 

@@ -139,6 +139,23 @@ Run the E2E tests locally against your running stack: `npm install` once, then `
 `scripts/e2e-seed.sh`, which deletes and re-creates the `@e2e.test` accounts (it touches no other account).
 The profile-popup test is skipped when `PRICING` is not `true` in `web/.env`.
 
+### Test groups
+
+Every test file belongs to at least one feature group in `tests/groups.json` (`auth`, `galleries`, `orders`,
+`uploads`, `payments`, `admin`, `gdpr`, `downloads`, `tooling`), per kind: `php` (PHPUnit), `e2e` (Playwright),
+`desktop` (Flutter), `unit` (node --test). `scripts/test-groups.mjs` runs them with the usual commands:
+
+```bash
+npm run test:groups -- --list            # groups, descriptions, file counts
+npm run test:groups -- auth,payments     # those groups, every kind (PHPUnit in fotobook_app, Playwright, Flutter)
+npm run test:groups -- all --kind=php    # one kind only
+npm run test:groups -- --check           # fails if a test file is in no group or a pattern matches nothing (CI lint)
+```
+
+CI: push, PR and tag runs run `all`; a manual run (Actions → Run workflow) takes a **Test groups** value such as
+`auth,gdpr`. Each test job runs only its selected files and skips its tests when there are none. New test file → add
+it to a group, or the lint job fails.
+
 ## 6. Running the steps by hand
 
 ```bash

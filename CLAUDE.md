@@ -476,6 +476,9 @@ Update `_onCreate` in `database_service.dart` and increment `_version`
 
 ## Testing Strategy
 
+Tests are grouped by feature in `tests/groups.json`; run one or more groups with `npm run test:groups -- auth,orders`
+(see DEPLOYMENT.md → Test groups). Every new test file must be added to a group (`--check` runs in CI).
+
 ### Web Tests
 
 - Feature tests for controllers

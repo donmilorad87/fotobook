@@ -8,7 +8,8 @@
     "test": "docker exec fotobook_app php artisan test",
     "test:desktop": "cd desktop && flutter test",
     "test:ci": "tests/ci/check-release.test.sh && tests/ci/npm-version.test.sh",
-    "test:e2e": "scripts/e2e-seed.sh && playwright test"
+    "test:e2e": "scripts/e2e-seed.sh && playwright test",
+    "test:groups": "node scripts/test-groups.mjs"
   },
   "type": "module",
   "devDependencies": {
