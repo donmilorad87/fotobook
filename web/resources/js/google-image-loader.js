@@ -7,8 +7,6 @@
 
 class GoogleImageLoader {
     constructor(options = {}) {
-        console.log('kurcina');
-        
         this.selector = options.selector || '.gallery-item-image[data-google-image-id]';
         this.concurrency = options.concurrency || 6;
         this.retryAttempts = options.retryAttempts || 3;

@@ -30,6 +30,8 @@ test( 'a new photographer registers and is asked to verify the email', async ( {
 	await page.getByLabel( 'Email' ).fill( `new-${ testInfo.project.name }@e2e.test` );
 	await page.getByLabel( 'Password', { exact: true } ).fill( PASSWORD );
 	await page.getByLabel( 'Confirm Password' ).fill( PASSWORD );
+	await page.getByLabel( 'I accept the' ).check();
+	await page.getByLabel( /^I am at least \d+ years old$/ ).check();
 	await page.getByRole( 'button', { name: 'Register' } ).click();
 
 	await expect( page ).toHaveURL( /\/email\/verify$/ );

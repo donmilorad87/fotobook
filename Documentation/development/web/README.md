@@ -23,8 +23,8 @@
 
 | Component | Technology | Version |
 |-----------|------------|---------|
-| **Framework** | Laravel | 12.x |
-| **Language** | PHP | 8.4 |
+| **Framework** | Laravel | 13.x |
+| **Language** | PHP | 8.5 |
 | **Database** | MariaDB | 11.8 |
 | **Cache** | Redis | 7 |
 | **Message Queue** | RabbitMQ | 3.13 |

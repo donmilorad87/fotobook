@@ -9,6 +9,8 @@ const STACK_IP = process.env.E2E_STACK_IP || '127.0.0.10';
 
 export default defineConfig( {
 	testDir: 'tests/e2e',
+	// Accepts the cookie banner once; every test starts with that consent cookie (tests/e2e/global-setup.js).
+	globalSetup: './tests/e2e/global-setup.js',
 	fullyParallel: true,
 	forbidOnly: isCI,
 	retries: isCI ? 1 : 0,
@@ -19,6 +21,7 @@ export default defineConfig( {
 		baseURL: `https://${ HOST }`,
 		ignoreHTTPSErrors: true, // local self-signed certificate
 		launchOptions: { args: [ `--host-resolver-rules=MAP ${ HOST } ${ STACK_IP }` ] },
+		storageState: 'test-results/.consent-state.json',
 		trace: 'retain-on-failure',
 		screenshot: 'only-on-failure',
 	},

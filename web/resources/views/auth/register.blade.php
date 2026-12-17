@@ -35,6 +35,8 @@
         <input type="password" name="password_confirmation" id="password_confirmation" class="form-input" required>
     </div>
 
+    <x-gdpr::registration-consents />
+
     <button type="submit" class="btn btn-primary">Register</button>
 </form>
 

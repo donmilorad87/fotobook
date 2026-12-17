@@ -20,7 +20,7 @@ This file provides comprehensive guidance to Claude Code (claude.ai/code) when w
 
 | Component | Technology | Purpose |
 |-----------|------------|---------|
-| Web Application | Laravel 12 + PHP 8.3 + MariaDB | Server, dashboard, public galleries, API |
+| Web Application | Laravel 13 + PHP 8.5 + MariaDB | Server, dashboard, public galleries, API |
 | Desktop Application | Flutter 3.24 + Dart + SQLite | Local gallery management, order processing |
 
 **Key Design Decisions:**

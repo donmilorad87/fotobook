@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\Gallery;
 use App\Models\User;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -63,7 +63,7 @@ class PaymentsToggleTest extends TestCase
     {
         config(['subscription.payments_enabled' => false]);
         // Only the payments switch is under test; without this a missing CSRF token answers 419 first.
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
         $user = User::factory()->create();
 
         $this->get('/pricing')->assertNotFound();

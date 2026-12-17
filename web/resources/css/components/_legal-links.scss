@@ -1,0 +1,43 @@
+@use '../variables' as *;
+
+// Footer links of every layout (resources/views/partials/legal-links.blade.php).
+.legal-links {
+    padding: $spacing-4;
+    font-size: $font-size-sm;
+    color: $color-gray-600;
+
+    &__nav {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: $spacing-2 $spacing-4;
+    }
+
+    &__link {
+        color: inherit;
+        text-decoration: underline;
+
+        &:hover,
+        &:focus-visible {
+            color: $color-primary;
+        }
+    }
+
+    &__button {
+        padding: 0;
+        font: inherit;
+        background: none;
+        border: 0;
+        cursor: pointer;
+    }
+
+    // Dark gallery pages
+    .public-layout & {
+        color: $color-gray-400;
+
+        .legal-links__link:hover,
+        .legal-links__link:focus-visible {
+            color: $color-white;
+        }
+    }
+}

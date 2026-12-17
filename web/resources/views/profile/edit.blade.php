@@ -203,6 +203,17 @@
         </div>
     </div>
     @endif
+
+    <section class="profile-section" aria-labelledby="privacy-heading">
+        <div class="profile-section-header">
+            <h2 id="privacy-heading">{{ __('Privacy and your data') }}</h2>
+            <p>{{ __('See and download everything we hold about you, manage your consents or delete your account.') }}</p>
+        </div>
+        <div class="profile-actions">
+            <span></span>
+            <a href="{{ route('gdpr.privacy.index') }}" class="btn btn-secondary">{{ __('Open privacy settings') }}</a>
+        </div>
+    </section>
 </div>
 
 @if($user->isGoogleConnected())

@@ -4,7 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\User;
 use Illuminate\Auth\Notifications\VerifyEmail;
-use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\URL;
@@ -19,7 +19,7 @@ class EmailVerificationTest extends TestCase
         parent::setUp();
 
         // Forms are posted without a session token here; CSRF itself is framework behaviour.
-        $this->withoutMiddleware(ValidateCsrfToken::class);
+        $this->withoutMiddleware(PreventRequestForgery::class);
     }
 
     private function verificationUrl(User $user, ?string $email = null): string
@@ -39,6 +39,8 @@ class EmailVerificationTest extends TestCase
             'email' => 'new@example.com',
             'password' => 'secret-password',
             'password_confirmation' => 'secret-password',
+            'gdpr_terms' => '1',
+            'gdpr_age' => '1',
         ]);
 
         $user = User::where('email', 'new@example.com')->firstOrFail();

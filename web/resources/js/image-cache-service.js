@@ -14,9 +14,32 @@ class ImageCacheService {
     }
 
     /**
-     * Initialize the IndexedDB database.
+     * GDPR: the cache is a preference (service "image_cache" in config/gdpr.php); without consent nothing is stored.
+     */
+    static isAllowed() {
+        return window.gdprConsent?.has('image_cache') === true;
+    }
+
+    /**
+     * Delete the whole cache database (consent withdrawn or never given).
+     */
+    forget() {
+        this.db?.close();
+        this.db = null;
+        this.initPromise = null;
+        if (window.indexedDB) {
+            indexedDB.deleteDatabase(this.dbName);
+        }
+    }
+
+    /**
+     * Initialize the IndexedDB database. Rejects without consent; callers treat that as a cache miss.
      */
     init() {
+        if (!ImageCacheService.isAllowed()) {
+            return Promise.reject(new Error('The photo cache is off: no consent for "image_cache"'));
+        }
+
         if (this.initPromise) {
             return this.initPromise;
         }
@@ -272,7 +295,18 @@ window.imageCacheService = new ImageCacheService({
     maxAge: 365 * 24 * 60 * 60 * 1000 // 1 year
 });
 
-// Clear expired entries on page load
+// Clear expired entries on page load; without consent remove the whole cache
 document.addEventListener('DOMContentLoaded', () => {
-    window.imageCacheService.clearExpired().catch(() => {});
+    if (!ImageCacheService.isAllowed()) {
+        window.imageCacheService.forget();
+        return;
+    }
+    window.imageCacheService.clearExpired().catch((error) => console.warn('Could not clear expired cached photos:', error));
+});
+
+// Consent withdrawn: delete the cache
+document.addEventListener('gdpr:consent', () => {
+    if (!ImageCacheService.isAllowed()) {
+        window.imageCacheService.forget();
+    }
 });

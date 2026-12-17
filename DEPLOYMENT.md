@@ -68,6 +68,17 @@ Shared hosting cannot keep a process running, so the upload worker is started ev
 
 Without it, image uploads from the desktop app time out. An upload that arrives in the few seconds between two runs waits for the next one.
 
+**GDPR scheduler (always needed).** The GDPR package registers a daily `gdpr:retention` task (old consents, closed and unverified privacy requests, overdue digest to the admin). Add a second cron job, every minute:
+
+```
+/usr/bin/php /home/u383076216/domains/blazingsun.space/public_html/fotobook/artisan schedule:run >> /dev/null 2>&1
+```
+
+### GDPR package and policies
+
+- **Package source.** `web/composer.json` installs `blazingsun/laravel-gdpr` (`^1.0`) from its public GitHub repository (`{"type": "vcs", "url": "https://github.com/donmilorad87/laravel-gdpr"}`), so local Docker builds, GitHub Actions and the release bundle all get it from `composer install`. A new package release: tag it in that repository, then `composer update blazingsun/laravel-gdpr` here.
+- **Policies.** After the first deploy with the package run `php artisan db:seed --class=LegalSeeder --force` once (it only adds a document that has no version yet), replace the `[CONTROLLER …]` placeholders by publishing version 2 of each policy at `/adminportal/gdpr` → Policies, and fill in Contacts (controller, DPO, supervisory authority).
+
 ## 5. Releasing
 
 Start on an up-to-date `master` with all your changes merged:

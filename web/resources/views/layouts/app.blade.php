@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="assets-version" content="@assetsVersion">
 
+    <x-gdpr::consent-mode />
     <title>@yield('title', 'Dashboard') - {{ config('app.name') }}</title>
 
     @vite(['resources/css/app.scss', 'resources/js/app.js', 'resources/js/google-image-loader.js'])
@@ -40,6 +41,7 @@
 
                 @yield('content')
             </main>
+            @include('partials.legal-links')
         </div>
     </div>
 
@@ -61,5 +63,6 @@
     @endif
 
     @stack('scripts')
+    <x-gdpr::banner />
 </body>
 </html>

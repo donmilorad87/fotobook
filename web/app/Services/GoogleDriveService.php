@@ -247,6 +247,14 @@ class GoogleDriveService
     }
 
     /**
+     * Revoke Fotobook's access to the user's Google account (account deletion). Returns false when Google refuses.
+     */
+    public function revokeAccess(): bool
+    {
+        return $this->client->revokeToken($this->user->google_refresh_token ?? $this->user->google_access_token);
+    }
+
+    /**
      * Get MIME type from filename.
      */
     private function getMimeType(string $filename): string

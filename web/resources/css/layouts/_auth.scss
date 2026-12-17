@@ -4,6 +4,7 @@
 .auth-layout {
     min-height: 100vh;
     @include flex-center;
+    flex-direction: column; // card, then the legal links below it
     padding: $spacing-4;
     background: linear-gradient(135deg, $color-gray-100 0%, $color-gray-200 100%);
 }

@@ -1,0 +1,30 @@
+These terms apply to everyone who uses Fotobook (fotobook.blazingsun.space): photographers with an account and the clients and visitors who open a gallery a photographer shared with them. By creating an account you accept them.
+
+Operator: [CONTROLLER NAME], [CONTROLLER ADDRESS], [CONTROLLER E-MAIL] (the operator completes these details).
+
+1. The service
+Fotobook lets photographers share photo galleries with their clients and collect the clients' photo selections. Photographers create galleries with the Fotobook desktop app; the photos are uploaded to the photographer's own Google Drive and shown from there. A client opens a gallery through its link, selects photos and sends the selection with a name and an e-mail address.
+
+2. Your account
+You must be at least 16 years old to register. Keep your password and the desktop app's sign-in secret; you are responsible for what is done with your account. You can delete your account at any time in Privacy; this deletes your galleries and their photos on your Google Drive, the client selections and your Google connection.
+
+3. Google Drive
+To use Fotobook you connect your Google account. Fotobook creates a "fotobook" folder in your Google Drive and makes the gallery photos in it viewable by anyone with the link, so that your clients can see them. Google's own terms apply to your Google account. If you disconnect Google or delete files in Drive, the affected galleries stop working.
+
+4. Your photos and your clients
+You keep all rights to your photos. You may only upload photos you have the right to share, and you are responsible for having a legal basis for sharing them with your clients, including photos of identifiable people. The names and e-mail addresses your clients enter belong to your client relationship: you are the controller of that data and Fotobook processes it on your behalf to deliver the selection to you.
+
+5. Plans and payments
+Fotobook may offer free and paid plans. Paid plans are paid in advance through Stripe and extend your plan by one month or one year. You can cancel within the cancellation period shown on the pricing page and get a full refund; after that period a plan runs until its end date.
+
+6. Acceptable use
+Do not upload illegal content, malware or content that infringes other people's rights, do not try to access other users' galleries or accounts, and do not overload or attack the service. We may suspend or delete accounts that break these terms.
+
+7. Availability and liability
+We work to keep Fotobook available but do not guarantee it is always available or free of errors. Keep your own copies of your photos: Fotobook is not a backup. We are not liable for indirect damage or for problems caused by Google Drive or other outside services, except where the law does not allow this limitation.
+
+8. Changes
+We may change these terms. The current version and its date are always on this page; for important changes we ask you to accept the new version.
+
+9. Personal data
+How we handle personal data is described in the Privacy Policy.

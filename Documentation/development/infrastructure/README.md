@@ -86,10 +86,10 @@
 | `mariadb` | mariadb:11.8 | fotobook_mariadb | 3306 | Database |
 | `redis` | redis:7-alpine | fotobook_redis | 6379 | Cache/Sessions |
 | `rabbitmq` | rabbitmq:3.13-management-alpine | fotobook_rabbitmq | 5672, 15672 | Message Queue |
-| `app` | Custom PHP 8.4-FPM | fotobook_app | 9000 | Laravel App |
-| `queue` | Custom PHP 8.4-FPM | fotobook_queue | - | Queue Worker |
-| `rabbitmq-worker` | Custom PHP 8.4-FPM | fotobook_rabbitmq_worker | - | Image Fetch |
-| `rabbitmq-upload-worker` | Custom PHP 8.4-FPM | fotobook_rabbitmq_upload_worker | - | Image Upload |
+| `app` | Custom PHP 8.5-FPM | fotobook_app | 9000 | Laravel App |
+| `queue` | Custom PHP 8.5-FPM | fotobook_queue | - | Queue Worker |
+| `rabbitmq-worker` | Custom PHP 8.5-FPM | fotobook_rabbitmq_worker | - | Image Fetch |
+| `rabbitmq-upload-worker` | Custom PHP 8.5-FPM | fotobook_rabbitmq_upload_worker | - | Image Upload |
 | `nginx` | nginx:alpine | fotobook_nginx | 80, 443 | Web Server |
 | `node` | node:20-alpine | fotobook_node | 5173 | Vite (dev) |
 
@@ -614,7 +614,7 @@ docker compose up -d
 
 ```dockerfile
 # Dockerfile targets
-FROM php:8.4-fpm-alpine AS app      # Production
+FROM php:8.5-fpm-alpine AS app      # Production
 FROM app AS dev                      # Development (adds Xdebug)
 ```
 

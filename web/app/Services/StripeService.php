@@ -255,6 +255,15 @@ class StripeService
     }
 
     /**
+     * Delete the customer at Stripe (account deletion): cancels its subscriptions and removes its name and e-mail.
+     * Stripe keeps the payments themselves for its own legal obligations.
+     */
+    public function deleteCustomer(string $customerId): void
+    {
+        Customer::retrieve($customerId)->delete();
+    }
+
+    /**
      * Create Stripe billing portal session.
      */
     public function createBillingPortalSession(User $user): \Stripe\BillingPortal\Session

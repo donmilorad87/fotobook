@@ -1,0 +1,16 @@
+Fotobook uses only a few cookies and similar browser storage. Necessary ones work without consent; everything else only after you allow it. You can change your choice at any time with "Cookie settings" at the bottom of every page.
+
+Necessary
+gdpr_consent: remembers your cookie choices and proves them (up to 180 days).
+Session cookie and XSRF-TOKEN: keep you signed in and protect forms against forgery (until you close the browser or sign out). remember_web_* and remember_admin_*: only when you choose to stay signed in.
+Photo selection (browser session storage fotobook_selection_*): remembers the photos you are selecting in a gallery until you send them; deleted when you close the tab.
+Gallery photos from Google: the photos of every gallery are stored on the photographer's Google Drive and are loaded straight from Google's servers (www.googleapis.com and lh3.googleusercontent.com). Google therefore receives your IP address and browser details when you view a gallery. Fotobook does not set cookies for this. This is necessary: without it the gallery cannot be shown.
+
+Preferences (only with your consent)
+Sent selection (browser local storage fotobook_submitted_*): shows the confirmation of a selection you sent when you come back to the gallery.
+Photo cache (browser IndexedDB database fotobook_image_cache): keeps copies of gallery photos in your browser for up to a year, so they load faster next time. Without it the photos are loaded from Google again. Withdrawing consent deletes the cache.
+
+Third parties
+Payments are made on Stripe's own pages (checkout.stripe.com, billing.stripe.com), which set their own cookies under Stripe's privacy policy. Scripts or embedded content from other sites are blocked until you allow the category they belong to.
+
+The full, current list of services and cookies is in "Cookie settings".

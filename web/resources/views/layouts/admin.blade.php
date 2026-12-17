@@ -6,6 +6,7 @@
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="robots" content="noindex, nofollow">
 
+    <x-gdpr::consent-mode />
     <title>@yield('title', 'Admin') - {{ config('app.name') }} admin</title>
 
     @vite(['resources/css/app.scss', 'resources/js/app.js'])
@@ -16,6 +17,7 @@
         <nav class="admin__nav" aria-label="Admin sections">
             <a href="{{ route('adminportal.index') }}" @if(request()->routeIs('adminportal.index', 'adminportal.user')) aria-current="page" @endif>Users</a>
             <a href="{{ route('adminportal.transactions') }}" @if(request()->routeIs('adminportal.transactions')) aria-current="page" @endif>Transactions</a>
+            <a href="{{ route('gdpr.admin.dashboard') }}" @if(request()->routeIs('gdpr.admin.*')) aria-current="page" @endif>{{ __('GDPR') }}</a>
         </nav>
         <form action="{{ route('adminportal.logout') }}" method="POST">
             @csrf
@@ -27,5 +29,6 @@
         <h1 class="page-title">@yield('title')</h1>
         @yield('content')
     </main>
+    <x-gdpr::banner />
 </body>
 </html>

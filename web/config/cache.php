@@ -114,4 +114,7 @@ return [
 
     'prefix' => env('CACHE_PREFIX', Str::slug((string) env('APP_NAME', 'laravel')).'-cache-'),
 
+    // Laravel 13 hardening: never unserialize PHP objects from the cache (only arrays and scalars are cached).
+    'serializable_classes' => false,
+
 ];

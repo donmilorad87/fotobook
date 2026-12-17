@@ -15,6 +15,7 @@
 @use 'components/sidebar';
 @use 'components/gallery-grid';
 @use 'components/lightbox';
+@use 'components/legal-links';
 
 // Pages
 @use 'pages/dashboard';
@@ -24,3 +25,13 @@
 @use 'pages/pricing';
 @use 'pages/admin';
 @use 'pages/download';
+
+// GDPR package (blazingsun/laravel-gdpr): cookie banner, privacy area, admin pages; recoloured to Fotobook's palette.
+@use '../../vendor/blazingsun/laravel-gdpr/resources/scss/gdpr';
+@use '../../vendor/blazingsun/laravel-gdpr/resources/scss/gdpr-admin';
+
+:root {
+    --gdpr-accent: #{$color-primary-dark};
+    --gdpr-accent-fg: #{$color-white};
+    --gdpr-z: #{$z-tooltip + 100};
+}

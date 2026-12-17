@@ -224,12 +224,39 @@ document.addEventListener('DOMContentLoaded', () => {
 });
 
 const SUBMITTED_KEY_PREFIX = 'fotobook_submitted_';
+// GDPR: remembering a sent selection is a preference (service "submitted_selection" in config/gdpr.php), kept only with consent.
+const SUBMITTED_SERVICE = 'submitted_selection';
+
+function submittedSelectionAllowed() {
+    return window.gdprConsent?.has(SUBMITTED_SERVICE) === true;
+}
+
+function forgetSubmittedSelections() {
+    try {
+        Object.keys(localStorage)
+            .filter((key) => key.startsWith(SUBMITTED_KEY_PREFIX))
+            .forEach((key) => localStorage.removeItem(key));
+    } catch (error) {
+        console.error('Could not forget the sent selections:', error);
+    }
+}
+
+// Consent withdrawn (or never given): the stored records go.
+document.addEventListener('gdpr:consent', () => {
+    if (!submittedSelectionAllowed()) {
+        forgetSubmittedSelections();
+    }
+});
 
 /**
- * The last selection this visitor submitted for the gallery, or null. It is kept in localStorage so the
+ * The last selection this visitor submitted for the gallery, or null. With consent it is kept in localStorage so the
  * confirmation is still on the page when the visitor reloads it or comes back later.
  */
 function loadSubmittedSelection(gallerySlug) {
+    if (!submittedSelectionAllowed()) {
+        forgetSubmittedSelections();
+        return null;
+    }
     try {
         const saved = JSON.parse(localStorage.getItem(SUBMITTED_KEY_PREFIX + gallerySlug));
         const isValid = saved !== null && Number.isInteger(saved.count) && typeof saved.submittedAt === 'string';
@@ -241,6 +268,9 @@ function loadSubmittedSelection(gallerySlug) {
 }
 
 function saveSubmittedSelection(gallerySlug, submitted) {
+    if (!submittedSelectionAllowed()) {
+        return; // the confirmation is shown now, only not after a reload
+    }
     try {
         localStorage.setItem(SUBMITTED_KEY_PREFIX + gallerySlug, JSON.stringify(submitted));
     } catch (error) {

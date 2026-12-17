@@ -25,7 +25,7 @@ return Application::configure(basePath: dirname(__DIR__))
             : route('login'));
 
         // Exclude Stripe webhook from CSRF verification
-        $middleware->validateCsrfTokens(except: [
+        $middleware->preventRequestForgery(except: [
             'stripe/webhook',
         ]);
     })

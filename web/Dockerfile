@@ -3,27 +3,7 @@
 # =============================================================================
 
 # -----------------------------------------------------------------------------
-# Stage 1: Node.js - Build Frontend Assets
-# -----------------------------------------------------------------------------
-FROM node:20-alpine AS node-builder
-
-WORKDIR /build
-
-# Copy package files
-COPY package*.json ./
-
-# Install dependencies
-RUN npm ci --only=production=false
-
-# Copy source files
-COPY vite.config.js ./
-COPY resources/ ./resources/
-
-# Build production assets
-RUN npm run build
-
-# -----------------------------------------------------------------------------
-# Stage 2: Composer - Install PHP Dependencies
+# Stage 1: Composer - Install PHP Dependencies
 # -----------------------------------------------------------------------------
 FROM composer:2 AS composer-builder
 
@@ -47,15 +27,38 @@ COPY . .
 RUN composer dump-autoload --optimize --no-dev
 
 # -----------------------------------------------------------------------------
+# Stage 2: Node.js - Build Frontend Assets
+# -----------------------------------------------------------------------------
+FROM node:20-alpine AS node-builder
+
+WORKDIR /build
+
+# Copy package files
+COPY package*.json ./
+
+# Install dependencies
+RUN npm ci --only=production=false
+
+# Copy source files
+COPY vite.config.js ./
+COPY resources/ ./resources/
+# resources/js/app.js and resources/css/app.scss import the GDPR package's front end from vendor/.
+COPY --from=composer-builder /build/vendor/blazingsun/laravel-gdpr/resources/ ./vendor/blazingsun/laravel-gdpr/resources/
+
+# Build production assets
+RUN npm run build
+
+# -----------------------------------------------------------------------------
 # Stage 3: Production PHP-FPM Image
 # -----------------------------------------------------------------------------
-FROM php:8.4-fpm-alpine AS app
+FROM php:8.5-fpm-alpine AS app
 
 # Install system dependencies
 RUN apk add --no-cache \
     libpng-dev \
     libjpeg-turbo-dev \
     libwebp-dev \
+    libzip-dev \
     freetype-dev \
     zip \
     unzip \
@@ -65,7 +68,7 @@ RUN apk add --no-cache \
     oniguruma-dev \
     linux-headers
 
-# Configure and install PHP extensions
+# Configure and install PHP extensions (OPcache is built into PHP 8.5; zip is needed by the GDPR data export)
 RUN docker-php-ext-configure gd \
     --with-freetype \
     --with-jpeg \
@@ -78,9 +81,9 @@ RUN docker-php-ext-install \
     bcmath \
     intl \
     mbstring \
-    opcache \
     pcntl \
-    sockets
+    sockets \
+    zip
 
 # Install Redis extension
 RUN apk add --no-cache --virtual .build-deps $PHPIZE_DEPS \

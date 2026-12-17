@@ -2,6 +2,10 @@
  * Fotobook - Main Application JavaScript
  */
 
+// GDPR (blazingsun/laravel-gdpr): cookie banner, privacy area, admin helpers (window.gdprConsent, event gdpr:consent).
+import '../../vendor/blazingsun/laravel-gdpr/resources/js/gdpr.js';
+import '../../vendor/blazingsun/laravel-gdpr/resources/js/gdpr-admin.js';
+
 // Flash message auto-dismiss
 document.addEventListener('DOMContentLoaded', () => {
     const alerts = document.querySelectorAll('.alert[data-auto-dismiss]');

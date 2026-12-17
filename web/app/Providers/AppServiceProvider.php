@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Models\Admin;
 use App\Models\Gallery;
 use App\Models\Order;
 use App\Policies\GalleryPolicy;
@@ -28,6 +29,9 @@ class AppServiceProvider extends ServiceProvider
         // Register policies
         Gate::policy(Gallery::class, GalleryPolicy::class);
         Gate::policy(Order::class, OrderPolicy::class);
+
+        // GDPR admin area (/adminportal/gdpr): only /adminportal accounts, never photographers.
+        Gate::define('admin', fn ($user) => $user instanceof Admin);
 
         // Register assets version helper
         Blade::directive('assetsVersion', function () {

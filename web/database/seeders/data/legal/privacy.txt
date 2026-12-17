@@ -1,0 +1,30 @@
+This policy explains which personal data Fotobook (fotobook.blazingsun.space) processes, why, for how long and what your rights are.
+
+1. Controller
+[CONTROLLER NAME], [CONTROLLER ADDRESS], e-mail: [CONTROLLER E-MAIL]. You can also use the Privacy request form on this site (link "Privacy request" at the bottom of every page). The operator completes these details here and in Admin → GDPR → Contacts.
+
+2. What we process and why
+Account: name, e-mail address, password (stored only as a one-way hash), registration and e-mail verification dates. Purpose: running your account and sending account e-mails (verification, password reset). Legal basis: contract (Art. 6(1)(b) GDPR).
+Google connection: your Google account's e-mail address and the access tokens Google gives us (stored on our server). Purpose: creating your gallery folders and uploading your photos to your own Google Drive. Legal basis: contract.
+Desktop app: a sign-in token (stored only as a hash) and the device name the app reports. Legal basis: contract.
+Galleries and photos: gallery names, photo file names, the links and ids of the photos in your Google Drive. The photos themselves are stored on your Google Drive; our server keeps copies of them in a cache for up to one year to show galleries faster. Legal basis: contract.
+Client selections: when a client sends a selection, we store the client's name, e-mail address and the chosen photos and send the client a confirmation e-mail. For this data the photographer is the controller and Fotobook acts on the photographer's behalf (Art. 28 GDPR).
+Payments: plan, amount, date and the Stripe reference of each payment, refund and cancellation, and your Stripe customer id. Card details are entered on Stripe's own pages and never reach us. Legal basis: contract, and legal obligation for accounting records (Art. 6(1)(c)).
+Proof of consent and acceptance: your cookie choices, which version of the terms and privacy policy you accepted and when, with a shortened IP address and your browser's user agent. Legal basis: legal obligation (Art. 7(1) GDPR).
+Security: sign-in sessions (IP address and browser), server logs and rate limits. Legal basis: legitimate interest in protecting the service (Art. 6(1)(f)).
+Privacy requests: your e-mail address and the request. Legal basis: legal obligation.
+
+3. Recipients
+Our hosting provider; Google (Google Drive stores the gallery photos; everyone who views a gallery loads the photos from Google's servers, which receive the viewer's IP address); Stripe (payments); our e-mail delivery provider. Google and Stripe may process data outside the EU/EEA; they use the European Commission's standard contractual clauses or the EU-US Data Privacy Framework. We do not sell personal data and do not use advertising or analytics trackers.
+
+4. How long we keep data
+Account, Google connection, galleries and client selections: until you delete them or your account. Payment records: for the period accounting and tax law requires, without the link to a deleted account. Proof of consent: 24 months, then anonymised. Unverified privacy requests: 7 days; closed requests according to the retention settings. Sign-in sessions: until they expire or the account is deleted. Server logs: only as long as needed for security.
+
+5. Your rights
+You can access and download your data (Privacy, after signing in), correct it, delete your account (also in Privacy), restrict or object to processing, and withdraw consent at any time ("Cookie settings" at the bottom of every page) without affecting earlier processing. Clients and visitors without an account can use the Privacy request form; for client selections we forward requests to the photographer concerned. We answer within one month. You may also complain to your data protection authority (in Serbia: the Commissioner for Information of Public Importance and Personal Data Protection).
+
+6. Children
+Fotobook is not meant for children under 16; we do not knowingly register them.
+
+7. Changes
+The current version and its date are on this page. For important changes we ask you to accept the new version.
