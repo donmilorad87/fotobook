@@ -13,6 +13,8 @@ name: CI/CD
 # Deploy-only flag: `[deploy-only]` in the release commit's message, or the "Deploy only" box of a manual run on a tag,
 #   skips every test job: the release is only checked (🏷️), built and deployed.
 # Web-only flag: `[no-apps]` in that message, or the "Web only" box, does not build or publish the desktop apps.
+#   Both flags act wherever the text appears in the pushed head commit's message, also on master: write them only
+#   when you mean them (a message that merely mentions them skips the tests).
 # Test groups (tests/groups.json): a manual run's "Test groups" box runs only those groups (comma-separated);
 #   push, PR and tag runs always run all. Each test job asks scripts/test-groups.mjs for its files and skips its
 #   tests when the selected groups have none of that kind.
