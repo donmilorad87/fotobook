@@ -62,7 +62,7 @@ class GallerySelection {
         this.saveSelection();
 
         // Sync with lightbox if open
-        window.lightbox?.syncSelection(pictureId, this.selectedIds.has(pictureId));
+        window.lightbox?.syncSelection(pictureId);
     }
 
     selectPicture(pictureId) {

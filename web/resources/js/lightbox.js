@@ -257,7 +257,7 @@ class Lightbox {
         this.updateSelectionState();
     }
 
-    syncSelection(pictureId, isSelected) {
+    syncSelection(pictureId) {
         // Called from GallerySelection when selection changes externally
         if (this.images[this.currentIndex]?.id === pictureId) {
             this.updateSelectionState();

@@ -112,6 +112,7 @@ class GoogleImageLoader {
         try {
             return await this.cacheService.get(imageId);
         } catch (error) {
+            console.warn('Image cache read failed, loading from Google instead:', imageId, error);
             return null;
         }
     }
@@ -122,7 +123,7 @@ class GoogleImageLoader {
         try {
             await this.cacheService.set(imageId, base64Data, contentType);
         } catch (error) {
-            // Silent fail - caching is optional
+            console.warn('Image cache write failed (caching is optional):', imageId, error);
         }
     }
 
@@ -248,7 +249,7 @@ class GoogleImageLoader {
             try {
                 indexedDbStats = await this.cacheService.getStats();
             } catch (error) {
-                // Ignore
+                console.warn('Image cache stats unavailable:', error);
             }
         }
 
@@ -269,7 +270,7 @@ class GoogleImageLoader {
             try {
                 await this.cacheService.clearAll();
             } catch (error) {
-                // Ignore
+                console.warn('Image cache could not be cleared:', error);
             }
         }
     }
