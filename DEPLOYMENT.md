@@ -152,8 +152,11 @@ npm run test:groups -- all --kind=php    # one kind only
 npm run test:groups -- --check           # fails if a test file is in no group or a pattern matches nothing (CI lint)
 ```
 
-CI: push, PR and tag runs run `all`; a manual run (Actions → Run workflow) takes a **Test groups** value such as
-`auth,gdpr`. Each test job runs only its selected files and skips its tests when there are none. New test file → add
+CI: a push or PR picks its groups with a flag: `[test: gdpr]` or `[test: auth,gdpr]` in the head commit message
+(push) or the PR title (PR); `[test: all]` or no flag runs all, and an unknown name fails the run with the list of valid
+names. Release tags always run `all`. A manual run (Actions → Run workflow) takes a **Test groups** value such as
+`auth,gdpr` instead. The 🧭 Test groups job (`scripts/ci/pick-groups.mjs`) decides and shows the groups and why in the
+run summary. Each test job runs only its selected files and skips its tests when there are none. New test file → add
 it to a group, or the lint job fails.
 
 ## 6. Running the steps by hand
