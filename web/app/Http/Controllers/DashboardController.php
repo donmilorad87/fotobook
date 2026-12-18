@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Order;
+use App\Models\Picture;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
 
@@ -21,10 +22,7 @@ class DashboardController extends Controller
             $query->where('user_id', $user->id);
         })->count();
 
-        $pictureCount = $user->galleries()
-            ->withCount('pictures')
-            ->get()
-            ->sum('pictures_count');
+        $pictureCount = Picture::whereIn('gallery_id', $user->galleries()->select('id'))->count();
 
         $recentOrders = Order::whereHas('gallery', function ($query) use ($user) {
             $query->where('user_id', $user->id);

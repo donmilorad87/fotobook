@@ -8,6 +8,7 @@ use Google\Client as GoogleClient;
 use Google\Service\Drive as GoogleDrive;
 use Google\Service\Drive\DriveFile;
 use Google\Service\Drive\Permission;
+use Illuminate\Support\Facades\Log;
 
 /**
  * Google Drive Service using user OAuth tokens.
@@ -45,8 +46,10 @@ class GoogleDriveService
         $client->setAccessToken([
             'access_token' => $this->user->google_access_token,
             'refresh_token' => $this->user->google_refresh_token,
+            // The client counts expiry from 'created'; without it every token looks expired and is refreshed.
+            'created' => time(),
             'expires_in' => $this->user->google_token_expires_at
-                ? $this->user->google_token_expires_at->diffInSeconds(now())
+                ? max(0, (int) now()->diffInSeconds($this->user->google_token_expires_at))
                 : 0,
         ]);
 
@@ -83,7 +86,8 @@ class GoogleDriveService
         } catch (GoogleTokenExpiredException $e) {
             throw $e;
         } catch (\Exception $e) {
-            // Catch any Google API errors during token refresh
+            Log::warning('Google token refresh failed', ['user_id' => $this->user->id, 'error' => $e->getMessage()]);
+
             throw new GoogleTokenExpiredException(
                 'Google authentication expired. Please reconnect your Google account on the web dashboard.'
             );
@@ -168,23 +172,18 @@ class GoogleDriveService
     /**
      * Upload a file to Google Drive.
      *
-     * @param  string  $fileData  Base64 encoded file data or file path
+     * @param  string  $fileData  Base64 encoded file data
      * @param  string  $filename  Original filename
      * @param  string|null  $folderId  Parent folder ID
      * @return array{file_id: string, url: string}
      */
     public function uploadFile(string $fileData, string $filename, ?string $folderId = null): array
     {
-        $isBase64 = ! file_exists($fileData);
-
-        if ($isBase64) {
-            $content = base64_decode($fileData);
-        } else {
-            $content = file_get_contents($fileData);
-        }
+        // Base64 only: treating the data as a path would upload any server file it happens to name.
+        $content = base64_decode($fileData, true);
 
         if ($content === false) {
-            throw new \RuntimeException('Failed to read file data');
+            throw new \RuntimeException('File data is not valid base64');
         }
 
         $mimeType = $this->getMimeType($filename);

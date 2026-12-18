@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\Picture;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,8 +24,10 @@ class OrderController extends Controller
             ->latest()
             ->get();
 
+        $pictures = Picture::whereIn('id', $orders->pluck('selected_picture_ids')->flatten()->unique())->get()->keyBy('id');
+
         return response()->json([
-            'orders' => $orders->map(fn ($order) => $order->toExportArray())->toArray(),
+            'orders' => $orders->map(fn (Order $order) => $order->toExportArray($pictures))->toArray(),
         ]);
     }
 }

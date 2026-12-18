@@ -41,13 +41,13 @@ class StripeTransactionsTest extends TestCase
 
     public function test_a_paid_checkout_is_recorded_once_even_if_the_success_page_is_reloaded(): void
     {
-        $this->fakeStripe(['id' => 'cs_1', 'object' => 'checkout.session', 'payment_status' => 'paid', 'customer' => 'cus_1', 'payment_intent' => 'pi_1', 'amount_total' => 5000]);
         $user = User::factory()->create();
+        $this->fakeStripe(['id' => 'cs_1', 'object' => 'checkout.session', 'payment_status' => 'paid', 'customer' => 'cus_1', 'payment_intent' => 'pi_1', 'amount_total' => 5000, 'metadata' => ['user_id' => (string) $user->id, 'plan' => 'yearly']]);
         $stripe = new StripeService;
 
-        $stripe->extendSubscriptionFromCheckout('cs_1', 'yearly', $user);
+        $stripe->extendSubscriptionFromCheckout('cs_1', $user);
         $endsAt = $user->fresh()->subscription_ends_at;
-        $stripe->extendSubscriptionFromCheckout('cs_1', 'yearly', $user->fresh());
+        $stripe->extendSubscriptionFromCheckout('cs_1', $user->fresh());
 
         $this->assertSame(1, Transaction::where('type', 'payment')->count());
         $this->assertSame(5000, Transaction::first()->amount);

@@ -77,7 +77,7 @@ class StripeService
                 'quantity' => 1,
             ]],
             'mode' => 'payment',
-            'success_url' => route('subscription.success').'?session_id={CHECKOUT_SESSION_ID}&plan='.$plan,
+            'success_url' => route('subscription.success').'?session_id={CHECKOUT_SESSION_ID}',
             'cancel_url' => route('pricing'),
             'metadata' => [
                 'user_id' => $user->id,
@@ -278,11 +278,14 @@ class StripeService
      * Extend subscription from successful checkout session.
      * Adds time to existing subscription or creates new one.
      */
-    public function extendSubscriptionFromCheckout(string $sessionId, string $plan, User $user): bool
+    public function extendSubscriptionFromCheckout(string $sessionId, User $user): bool
     {
         $session = Session::retrieve($sessionId);
 
-        if ($session->payment_status !== 'paid') {
+        // Plan and owner come from the session we created, never from the success URL the browser can edit.
+        $plan = $session->metadata['plan'] ?? null;
+        if ($session->payment_status !== 'paid' || (string) ($session->metadata['user_id'] ?? '') !== (string) $user->id
+            || ! in_array($plan, ['monthly', 'yearly'], true)) {
             return false;
         }
 

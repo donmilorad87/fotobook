@@ -25,9 +25,9 @@ Route::get('/', function () {
 // Guest routes (not authenticated)
 Route::middleware('guest')->group(function () {
     Route::get('/login', [LoginController::class, 'showLoginForm'])->name('login');
-    Route::post('/login', [LoginController::class, 'login']);
+    Route::post('/login', [LoginController::class, 'login'])->middleware('throttle:login');
     Route::get('/register', [RegisterController::class, 'showRegistrationForm'])->name('register');
-    Route::post('/register', [RegisterController::class, 'register']);
+    Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:5,1');
 
     // Forgotten password: email a reset link, then choose a new password from that link
     Route::get('/forgot-password', [PasswordResetController::class, 'showRequestForm'])->name('password.request');

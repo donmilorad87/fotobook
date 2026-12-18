@@ -2,7 +2,7 @@
   "groups": {
     "auth": {
       "description": "Login, registration, email verification, password reset, Google connection, desktop sign-in",
-      "php": ["web/tests/Feature/SmokeTest.php", "web/tests/Feature/EmailVerificationTest.php", "web/tests/Feature/PasswordResetTest.php", "web/tests/Feature/GoogleConnectScopeTest.php"],
+      "php": ["web/tests/Feature/SmokeTest.php", "web/tests/Feature/EmailVerificationTest.php", "web/tests/Feature/PasswordResetTest.php", "web/tests/Feature/GoogleConnectScopeTest.php", "web/tests/Feature/SecurityHardeningTest.php"],
       "e2e": ["tests/e2e/auth.spec.js"],
       "desktop": ["desktop/test/session_expired_test.dart", "desktop/test/backend_url_test.dart"]
     },
@@ -13,17 +13,17 @@
     },
     "orders": {
       "description": "Client selections and orders: confirmation email, new-orders badge, export, desktop order matching",
-      "php": ["web/tests/Unit/GalleryOrderTest.php", "web/tests/Feature/SelectionConfirmationEmailTest.php", "web/tests/Feature/NewOrdersBadgeTest.php"],
+      "php": ["web/tests/Unit/GalleryOrderTest.php", "web/tests/Feature/SelectionConfirmationEmailTest.php", "web/tests/Feature/NewOrdersBadgeTest.php", "web/tests/Feature/SecurityHardeningTest.php"],
       "desktop": ["desktop/test/order_device_test.dart"]
     },
     "uploads": {
       "description": "Picture upload and infrastructure flags: direct or RabbitMQ upload, Redis cache, desktop upload pool and tracker",
-      "php": ["web/tests/Feature/InfrastructureFlagsTest.php", "web/tests/Unit/RabbitMQConnectionConfigTest.php"],
+      "php": ["web/tests/Feature/InfrastructureFlagsTest.php", "web/tests/Unit/RabbitMQConnectionConfigTest.php", "web/tests/Feature/SecurityHardeningTest.php"],
       "desktop": ["desktop/test/upload_speed_test.dart", "desktop/test/upload_tracker_test.dart"]
     },
     "payments": {
       "description": "Plans and payments: Stripe, transactions, free-plan limits, payments switch",
-      "php": ["web/tests/Feature/PaymentsToggleTest.php", "web/tests/Feature/StripeTransactionsTest.php", "web/tests/Unit/TransactionTest.php", "web/tests/Unit/UserLimitsTest.php"],
+      "php": ["web/tests/Feature/PaymentsToggleTest.php", "web/tests/Feature/StripeTransactionsTest.php", "web/tests/Unit/TransactionTest.php", "web/tests/Unit/UserLimitsTest.php", "web/tests/Feature/SecurityHardeningTest.php"],
       "e2e": ["tests/e2e/profile.spec.js"],
       "desktop": ["desktop/test/user_test.dart"]
     },

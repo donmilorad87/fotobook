@@ -18,7 +18,7 @@ class StripeWebhookController extends Controller
     public function handle(Request $request)
     {
         $payload = $request->getContent();
-        $signature = $request->header('Stripe-Signature');
+        $signature = (string) $request->header('Stripe-Signature');
 
         try {
             $event = $this->stripeService->constructWebhookEvent($payload, $signature);

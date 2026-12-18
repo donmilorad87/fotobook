@@ -68,10 +68,14 @@ class Order extends Model
     /**
      * Convert order to JSON export format for desktop app.
      * Includes local_gallery_id for automatic gallery matching.
+     *
+     * @param  Collection|null  $pictures  pictures already loaded for many orders at once (keyed by id), to save a query
      */
-    public function toExportArray(): array
+    public function toExportArray(?Collection $pictures = null): array
     {
-        $pictures = $this->selectedPictures;
+        $pictures = $pictures === null
+            ? $this->selectedPictures
+            : $pictures->only($this->selected_picture_ids ?? [])->values();
 
         return [
             'order_id' => $this->id,

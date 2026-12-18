@@ -7,7 +7,7 @@ use App\Http\Controllers\Api\SubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 // Desktop app authentication (no token required)
-Route::post('/auth/login', [AuthController::class, 'login']);
+Route::post('/auth/login', [AuthController::class, 'login'])->middleware('throttle:login');
 
 // Protected API routes (require API token)
 Route::middleware('api.token')->group(function () {

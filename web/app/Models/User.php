@@ -109,7 +109,7 @@ class User extends Authenticatable implements MustVerifyEmail
         }
 
         // Token is expired if expiration is in the past (with 5 minute buffer)
-        return $this->google_token_expires_at->subMinutes(5)->isPast();
+        return $this->google_token_expires_at->lte(now()->addMinutes(5));
     }
 
     /**

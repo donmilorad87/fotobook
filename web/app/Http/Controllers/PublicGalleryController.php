@@ -37,8 +37,9 @@ class PublicGalleryController extends Controller
         $validated = $request->validate([
             'client_name' => ['required', 'string', 'max:255'],
             'client_email' => ['required', 'email', 'max:255'],
-            'selected_picture_ids' => ['required', 'array', 'min:1'],
-            'selected_picture_ids.*' => ['integer', 'exists:pictures,id'],
+            // Ownership is checked below in one query; a per-id "exists" rule would run one query per id.
+            'selected_picture_ids' => ['required', 'array', 'min:1', 'max:'.$gallery->pictures()->count()],
+            'selected_picture_ids.*' => ['integer', 'distinct'],
         ]);
 
         // Verify all selected pictures belong to this gallery

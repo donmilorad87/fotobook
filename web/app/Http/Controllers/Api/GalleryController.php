@@ -154,6 +154,16 @@ class GalleryController extends Controller
             'image_index' => ['required', 'integer', 'min:0'],
         ]);
 
+        // total_images is only what the app declares: count what is really stored.
+        if (! $user->canCreateGalleryWithPictures($gallery->pictures()->count() + 1)) {
+            return response()->json([
+                'error' => 'Picture limit exceeded',
+                'message' => 'Your plan does not allow more pictures in this gallery. Upgrade for unlimited pictures.',
+                'limit_type' => 'picture_count',
+                'max_allowed' => $user->getSubscriptionLimits()['max_pictures_per_gallery'],
+            ], 403);
+        }
+
         try {
             $file = $request->file('image');
             $filename = $file->getClientOriginalName();

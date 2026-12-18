@@ -65,13 +65,12 @@ class SubscriptionController extends Controller
     public function success(Request $request)
     {
         $sessionId = $request->query('session_id');
-        $plan = $request->query('plan');
         $user = auth()->user();
 
         // Extend subscription from checkout (works without webhooks for local dev)
-        if ($sessionId && $plan && $user) {
+        if (is_string($sessionId) && $sessionId !== '' && $user) {
             try {
-                $this->stripeService->extendSubscriptionFromCheckout($sessionId, $plan, $user);
+                $this->stripeService->extendSubscriptionFromCheckout($sessionId, $user);
             } catch (\Exception $e) {
                 // Log error but don't fail - webhook may handle it later
                 \Log::warning('Failed to extend subscription from checkout: '.$e->getMessage());
