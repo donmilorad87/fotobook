@@ -90,7 +90,7 @@ remote "
 	$PHP_BIN artisan db:seed --class=LegalSeeder --force
 	$PHP_BIN artisan optimize:clear
 	$PHP_BIN artisan admin:ensure
-	$PHP_BIN artisan storage:link || echo '::warning title=storage:link failed::public/storage is not linked; uploaded files under storage/app/public will 404'
+	[ -e public/storage ] || ln -s ../storage/app/public public/storage # not artisan storage:link: Hostinger disables PHP symlink()/exec()
 	$PHP_BIN artisan config:cache
 	$PHP_BIN artisan view:cache
 "
