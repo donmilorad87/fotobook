@@ -17,3 +17,6 @@ rsync.log
 node_modules/
 playwright-report/
 test-results/
+
+# graphify knowledge graph (local, regenerated)
+.graphify/
