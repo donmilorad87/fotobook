@@ -1,6 +1,6 @@
 name: CI/CD
 
-# Pull request into master, push or merge to master  → lint (report-only) + tests (PHPUnit unit and feature tests,
+# Pull request into master, push or merge to master  → lint (ESLint, Stylelint, Pint) + tests (PHPUnit unit and feature tests,
 #   desktop app tests, Playwright E2E against the Docker stack). Never deploys.
 # Push a release tag vX.Y.Z                          → the same, then 🏷️ Release check, then 🚀 Deploy.
 #   The tag also builds the desktop app for Linux, Windows and macOS and attaches the three files to the GitHub
@@ -73,7 +73,7 @@ env:
 
 jobs:
   lint:
-    name: 🔍 Lint (report-only)
+    name: 🔍 Lint
     # A version-bump commit (`npm version` → "Release X.Y.Z") is tested by its tag's run; skip the duplicate master run.
     if: ${{ !(github.event_name == 'push' && github.ref_type == 'branch' && startsWith(github.event.head_commit.message, 'Release ')) && !(inputs.deploy_only || contains(github.event.head_commit.message, '[deploy-only]')) }}
     runs-on: ubuntu-24.04
@@ -105,13 +105,14 @@ jobs:
         working-directory: web
         run: composer install --no-interaction --no-progress --no-scripts
 
-      # Report-only for now: findings are listed in the summary but never fail the build.
-      # To make lint blocking later, remove `continue-on-error` from the step below.
-      - name: Pint (PHP code style)
-        id: pint
-        continue-on-error: true
-        working-directory: web
-        run: vendor/bin/pint --test | tee ../pint.ci.log
+      - name: Install lint tools (ESLint, Stylelint)
+        run: npm ci --no-audit --no-fund
+
+      # Blocking: the code passed all three when the standard was introduced (eslint.config.js, .stylelintrc.json,
+      # web/pint.json). `npm run lint` runs every linter and fails if any of them fails.
+      - name: Lint (ESLint, Stylelint, Pint)
+        id: lint
+        run: npm run --silent lint 2>&1 | tee lint.ci.log
 
       - name: Release-rules tests (check-release.sh, npm version)
         id: release-rules
@@ -121,8 +122,8 @@ jobs:
       - name: Summary
         if: ${{ !cancelled() }}
         run: |
-          echo "## 🔍 Lint (report-only — does not fail the build)" >> "$GITHUB_STEP_SUMMARY"
-          scripts/ci/summary.sh "Pint" "${{ steps.pint.outcome }}" pint.ci.log
+          echo "## 🔍 Lint" >> "$GITHUB_STEP_SUMMARY"
+          scripts/ci/summary.sh "ESLint, Stylelint, Pint" "${{ steps.lint.outcome }}" lint.ci.log
           scripts/ci/summary.sh "Release rules" "${{ steps.release-rules.outcome }}" release-rules.ci.log
 
   test:

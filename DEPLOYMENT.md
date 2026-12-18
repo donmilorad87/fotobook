@@ -18,7 +18,7 @@ Workflow: `.github/workflows/ci-cd.yml`. **Tests run on every change. The site i
 
 | Job | What it does |
 |---|---|
-| 🔍 Lint (report-only) | Laravel Pint style check (listed in the summary, never fails the build) and the tests of the release rules |
+| 🔍 Lint | `npm run lint` (ESLint, Stylelint, Pint; fails the build) and the tests of the release rules |
 | 🧪 Tests | `composer install`, Vite build, PHPUnit (`web/tests`), then every migration up and down on MariaDB 11.8 |
 | 📦 Release bundle (tags) | `scripts/build-release.sh`: git-tracked files of `web/`, production composer packages, the Vite build |
 | 🏷️ Release check (tags) | `scripts/ci/check-release.sh`: tag is `v` + the version in the root `package.json`, higher than every earlier release, and the commit is already on `master` |
@@ -133,7 +133,7 @@ Every job below must pass before the deploy job starts; a failed test means noth
 | 🧪 Tests | PHPUnit unit + feature tests, Vite build, all migrations on MariaDB 11.8 |
 | 🎭 E2E | the whole Docker stack (`docker compose up`) with Playwright driving Chromium against it, desktop + mobile |
 | 🖥️ Desktop | `flutter test` |
-| 🔍 Lint | Pint (report-only), release-rule and `npm version` tests |
+| 🔍 Lint | `npm run lint` (ESLint, Stylelint, Pint), release-rule and `npm version` tests |
 
 Run the E2E tests locally against your running stack: `npm install` once, then `npm run test:e2e`. It first runs
 `scripts/e2e-seed.sh`, which deletes and re-creates the `@e2e.test` accounts (it touches no other account).

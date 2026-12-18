@@ -349,7 +349,7 @@ php artisan test --filter=FeatureName
 php artisan test --coverage
 
 # Code quality
-./vendor/bin/pint          # Laravel Pint (PSR-12)
+npm run lint               # from the repo root: ESLint, Stylelint (BEM) and Pint (laravel preset); CI blocks on it
 ```
 
 ### Desktop Application

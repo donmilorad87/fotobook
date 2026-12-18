@@ -9,10 +9,19 @@
     "test:desktop": "cd desktop && flutter test",
     "test:ci": "tests/ci/check-release.test.sh && tests/ci/npm-version.test.sh",
     "test:e2e": "scripts/e2e-seed.sh && playwright test",
-    "test:groups": "node scripts/test-groups.mjs"
+    "test:groups": "node scripts/test-groups.mjs",
+    "lint": "npm run lint:js; js=$?; npm run lint:css; css=$?; npm run lint:php; exit $((js | css | $?))",
+    "lint:js": "eslint .",
+    "lint:css": "stylelint \"web/resources/css/**/*.scss\"",
+    "lint:php": "cd web && vendor/bin/pint --test"
   },
   "type": "module",
   "devDependencies": {
-    "@playwright/test": "^1.65.1"
+    "@eslint/js": "^10.0.1",
+    "@playwright/test": "^1.65.1",
+    "eslint": "^10.17.0",
+    "globals": "^17.15.0",
+    "stylelint": "^17.16.0",
+    "stylelint-config-standard-scss": "^17.0.0"
   }
 }

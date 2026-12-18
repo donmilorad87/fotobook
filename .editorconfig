@@ -1,0 +1,23 @@
+# Family standard (blazing-sun-ecosystem skill): Laravel side uses 4 spaces (Pint), JS/SCSS follow it.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{yml,yaml,json,md}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+# Root CI/E2E tooling is shared with the sibling repos and uses tabs.
+[{scripts/**,tests/**,*.config.js}]
+indent_style = tab
+
+[desktop/**.dart]
+indent_size = 2
