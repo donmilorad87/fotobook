@@ -24,7 +24,9 @@
     border-radius: $radius-full;
     background-color: $color-primary;
     color: $color-white;
+
     @include flex-center;
+
     font-size: $font-size-sm;
     font-weight: $font-weight-semibold;
 }

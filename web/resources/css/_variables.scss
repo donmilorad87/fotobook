@@ -2,18 +2,14 @@
 $color-primary: #2563eb;
 $color-primary-dark: #1d4ed8;
 $color-primary-light: #3b82f6;
-
 $color-secondary: #64748b;
 $color-secondary-dark: #475569;
 $color-secondary-light: #94a3b8;
-
 $color-success: #22c55e;
 $color-warning: #f59e0b;
 $color-danger: #ef4444;
-
-$color-white: #ffffff;
-$color-black: #000000;
-
+$color-white: #fff;
+$color-black: #000;
 $color-gray-50: #f8fafc;
 $color-gray-100: #f1f5f9;
 $color-gray-200: #e2e8f0;
@@ -26,9 +22,8 @@ $color-gray-800: #1e293b;
 $color-gray-900: #0f172a;
 
 // Typography
-$font-family-base: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
-$font-family-mono: 'SF Mono', Monaco, 'Cascadia Code', 'Roboto Mono', Consolas, monospace;
-
+$font-family-base: -apple-system, blinkmacsystemfont, 'Segoe UI', roboto, 'Helvetica Neue', arial, sans-serif;
+$font-family-mono: 'SF Mono', monaco, 'Cascadia Code', 'Roboto Mono', consolas, monospace;
 $font-size-xs: 0.75rem;
 $font-size-sm: 0.875rem;
 $font-size-base: 1rem;
@@ -37,12 +32,10 @@ $font-size-xl: 1.25rem;
 $font-size-2xl: 1.5rem;
 $font-size-3xl: 1.875rem;
 $font-size-4xl: 2.25rem;
-
 $font-weight-normal: 400;
 $font-weight-medium: 500;
 $font-weight-semibold: 600;
 $font-weight-bold: 700;
-
 $line-height-tight: 1.25;
 $line-height-base: 1.5;
 $line-height-relaxed: 1.75;
@@ -68,10 +61,10 @@ $radius-2xl: 1rem;
 $radius-full: 9999px;
 
 // Shadows
-$shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-$shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
-$shadow-lg: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
-$shadow-xl: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
+$shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 5%);
+$shadow-md: 0 4px 6px -1px rgb(0 0 0 / 10%), 0 2px 4px -2px rgb(0 0 0 / 10%);
+$shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 10%), 0 4px 6px -4px rgb(0 0 0 / 10%);
+$shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 10%), 0 8px 10px -6px rgb(0 0 0 / 10%);
 
 // Transitions
 $transition-fast: 150ms ease;

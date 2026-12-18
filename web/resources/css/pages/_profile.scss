@@ -1,3 +1,4 @@
+@use 'sass:color';
 @use '../variables' as *;
 @use '../mixins' as *;
 
@@ -7,6 +8,7 @@
 
 .profile-section {
     @include card;
+
     margin-bottom: $spacing-6;
 }
 
@@ -33,6 +35,7 @@
 
 .profile-form-row {
     @include grid(1, $spacing-4);
+
     margin-bottom: $spacing-4;
 
     @include sm {
@@ -46,6 +49,7 @@
 
 .profile-actions {
     @include flex-between;
+
     padding: $spacing-4 $spacing-6;
     border-top: 1px solid $color-gray-200;
     background-color: $color-gray-50;
@@ -53,6 +57,7 @@
 
 .google-connection-status {
     @include flex-between;
+
     padding: $spacing-4;
     border-radius: $radius-md;
     margin-bottom: $spacing-4;
@@ -83,6 +88,7 @@
     from {
         transform: rotate(0deg);
     }
+
     to {
         transform: rotate(360deg);
     }
@@ -120,6 +126,7 @@
 // Subscription Status
 .subscription-status {
     @include flex-between;
+
     padding: $spacing-4;
     border-radius: $radius-md;
     flex-wrap: wrap;
@@ -182,7 +189,7 @@
     color: white;
 
     &:hover {
-        background-color: darken($color-danger, 10%);
+        background-color: color.adjust($color-danger, $lightness: -10%);
     }
 }
 

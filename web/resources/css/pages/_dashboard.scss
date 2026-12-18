@@ -3,6 +3,7 @@
 
 .dashboard-stats {
     @include grid(1, $spacing-4);
+
     margin-bottom: $spacing-6;
 
     @include sm {
@@ -16,6 +17,7 @@
 
 .stat-card {
     @include card;
+
     padding: $spacing-6;
 }
 
@@ -23,7 +25,9 @@
     width: 48px;
     height: 48px;
     border-radius: $radius-lg;
+
     @include flex-center;
+
     margin-bottom: $spacing-4;
 
     svg {
@@ -65,6 +69,7 @@
 
 .dashboard-section-header {
     @include flex-between;
+
     margin-bottom: $spacing-4;
 }
 
@@ -75,6 +80,7 @@
 
 .recent-orders-table {
     @include card;
+
     overflow: hidden;
 
     table {

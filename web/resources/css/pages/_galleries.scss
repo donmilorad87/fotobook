@@ -15,9 +15,12 @@
 
 .gallery-detail-header {
     @include card;
+
     padding: $spacing-6;
     margin-bottom: $spacing-6;
+
     @include flex-between;
+
     flex-wrap: wrap;
     gap: $spacing-4;
 }
@@ -50,9 +53,12 @@
 
 .gallery-url-box {
     @include card;
+
     padding: $spacing-4;
     margin-bottom: $spacing-6;
+
     @include flex-between;
+
     flex-wrap: wrap;
     gap: $spacing-3;
 }
@@ -66,11 +72,13 @@
 
 .gallery-url-input {
     @include flex-between;
+
     gap: $spacing-3;
     flex: 1;
 
     input {
         @include input-base;
+
         flex: 1;
         background-color: $color-gray-50;
     }
@@ -78,6 +86,7 @@
 
 .empty-state {
     @include card;
+
     padding: $spacing-12;
     text-align: center;
 

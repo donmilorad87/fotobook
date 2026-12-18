@@ -23,7 +23,9 @@
 
 .gallery-item {
     position: relative;
+
     @include aspect-ratio(1, 1);
+
     border-radius: $radius-lg;
     overflow: hidden;
     background-color: $color-gray-800;
@@ -53,7 +55,9 @@
     background: linear-gradient(to top, rgba($color-black, 0.6) 0%, transparent 50%);
     opacity: 0;
     transition: opacity $transition-fast;
+
     @include flex-column;
+
     justify-content: flex-end;
     padding: $spacing-3;
 }
@@ -68,7 +72,9 @@
     background-color: rgba($color-white, 0.95);
     border: 2px solid $color-gray-400;
     box-shadow: 0 2px 4px rgba($color-black, 0.2);
+
     @include flex-center;
+
     cursor: pointer;
     transition: all $transition-fast;
     opacity: 0.85;
@@ -110,6 +116,7 @@
 // Gallery cards for dashboard
 .gallery-card {
     @include card;
+
     transition: box-shadow $transition-fast;
 
     &:hover {
@@ -119,6 +126,7 @@
 
 .gallery-card-image {
     @include aspect-ratio(16, 9);
+
     background-color: $color-gray-100;
     overflow: hidden;
 
@@ -136,7 +144,9 @@
 .gallery-card-title {
     font-size: $font-size-base;
     font-weight: $font-weight-semibold;
+
     @include truncate;
+
     margin-bottom: $spacing-1;
 }
 
@@ -150,6 +160,7 @@
 .gallery-card-actions {
     padding: $spacing-3 $spacing-4;
     border-top: 1px solid $color-gray-100;
+
     @include flex-between;
 }
 
@@ -160,15 +171,16 @@
 }
 
 .google-loaded-image {
-    animation: imageReveal 0.3s ease;
+    animation: image-reveal 0.3s ease;
     object-fit: cover;
 }
 
-@keyframes imageReveal {
+@keyframes image-reveal {
     from {
         opacity: 0;
         transform: scale(1.02);
     }
+
     to {
         opacity: 1;
         transform: scale(1);

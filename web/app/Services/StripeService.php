@@ -4,8 +4,11 @@ namespace App\Services;
 
 use App\Models\Transaction;
 use App\Models\User;
+use Carbon\Carbon;
 use Stripe\Checkout\Session;
 use Stripe\Customer;
+use Stripe\Event;
+use Stripe\Refund;
 use Stripe\Stripe;
 use Stripe\Subscription;
 use Stripe\Webhook;
@@ -99,7 +102,7 @@ class StripeService
         }
 
         $plan = $this->getPlanFromPriceId($subscription['items']['data'][0]['price']['id']);
-        $periodEnd = \Carbon\Carbon::createFromTimestamp($subscription['current_period_end']);
+        $periodEnd = Carbon::createFromTimestamp($subscription['current_period_end']);
 
         $user->update([
             'subscription_tier' => $plan,
@@ -138,7 +141,7 @@ class StripeService
         }
 
         if ($subscription['status'] === 'active') {
-            $periodEnd = \Carbon\Carbon::createFromTimestamp($subscription['current_period_end']);
+            $periodEnd = Carbon::createFromTimestamp($subscription['current_period_end']);
             $plan = $this->getPlanFromPriceId($subscription['items']['data'][0]['price']['id']);
 
             $user->update([
@@ -151,7 +154,7 @@ class StripeService
     /**
      * Verify webhook signature.
      */
-    public function constructWebhookEvent(string $payload, string $signature): \Stripe\Event
+    public function constructWebhookEvent(string $payload, string $signature): Event
     {
         return Webhook::constructEvent(
             $payload,
@@ -242,7 +245,7 @@ class StripeService
     public function refundPayment(User $user, string $paymentIntentId): bool
     {
         try {
-            $refund = \Stripe\Refund::create(['payment_intent' => $paymentIntentId]);
+            $refund = Refund::create(['payment_intent' => $paymentIntentId]);
             Transaction::createRefund($user, (int) $refund->amount, $paymentIntentId, $refund->id);
             \Log::info("Refund issued for user {$user->id}, payment_intent: {$paymentIntentId}");
 

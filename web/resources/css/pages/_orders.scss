@@ -3,6 +3,7 @@
 
 .orders-list {
     @include card;
+
     overflow: hidden;
 }
 
@@ -60,12 +61,14 @@
 
 .order-info-card {
     @include card;
+
     padding: $spacing-6;
     margin-bottom: $spacing-6;
 }
 
 .order-info-row {
     @include flex-between;
+
     padding: $spacing-3 0;
     border-bottom: 1px solid $color-gray-100;
 
@@ -87,6 +90,7 @@
 
 .order-pictures-header {
     @include flex-between;
+
     margin-bottom: $spacing-4;
 }
 
@@ -109,6 +113,7 @@
 
 .order-picture-item {
     @include aspect-ratio(1, 1);
+
     border-radius: $radius-md;
     overflow: hidden;
     background-color: $color-gray-100;

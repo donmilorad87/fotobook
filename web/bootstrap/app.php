@@ -1,5 +1,8 @@
 <?php
 
+use App\Http\Middleware\ApiTokenAuth;
+use App\Http\Middleware\EnsureGoogleConnected;
+use App\Http\Middleware\EnsurePaymentsEnabled;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -14,9 +17,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias([
-            'google.connected' => \App\Http\Middleware\EnsureGoogleConnected::class,
-            'api.token' => \App\Http\Middleware\ApiTokenAuth::class,
-            'payments.enabled' => \App\Http\Middleware\EnsurePaymentsEnabled::class,
+            'google.connected' => EnsureGoogleConnected::class,
+            'api.token' => ApiTokenAuth::class,
+            'payments.enabled' => EnsurePaymentsEnabled::class,
         ]);
 
         // The admin portal has its own login page
