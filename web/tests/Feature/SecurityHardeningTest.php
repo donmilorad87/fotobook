@@ -135,6 +135,17 @@ class SecurityHardeningTest extends TestCase
         $this->postJson('/api/auth/login', ['email' => $user->email, 'password' => 'wrong'])->assertStatus(429);
     }
 
+    public function test_registering_does_not_use_up_the_forgot_password_limit(): void
+    {
+        // Anonymous throttle:5,1 limiters share one counter per IP; register has its own named limiter.
+        for ($i = 0; $i < 6; $i++) {
+            $this->post('/register', []);
+        }
+
+        $this->post('/register', [])->assertStatus(429);
+        $this->post('/forgot-password', ['email' => 'nobody@example.test'])->assertStatus(302);
+    }
+
     public function test_a_selection_runs_a_fixed_number_of_queries_however_many_pictures_are_sent(): void
     {
         $gallery = Gallery::create(['user_id' => User::factory()->create()->id, 'name' => 'G']);

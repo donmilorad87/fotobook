@@ -35,6 +35,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Password guessing: 10 tries a minute per e-mail and IP, shared by the web and desktop (API) login.
         RateLimiter::for('login', fn (Request $request) => Limit::perMinute(10)->by(strtolower((string) $request->input('email')).'|'.$request->ip()));
+        // Own counter: anonymous throttle:5,1 limiters share one per IP, so sign-ups would lock forgot/reset password.
+        RateLimiter::for('register', fn (Request $request) => Limit::perMinute(5)->by($request->ip()));
 
         // GDPR admin area (/adminportal/gdpr): only /adminportal accounts, never photographers.
         Gate::define('admin', fn ($user) => $user instanceof Admin);
