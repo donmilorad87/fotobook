@@ -86,6 +86,8 @@ remote "
 	# the cache TABLE (CACHE_STORE=database), which does not exist yet on the very first deploy.
 	$PHP_BIN artisan config:clear
 	$PHP_BIN artisan migrate --force
+	# GDPR policies (/legal/*): LegalSeeder only publishes a document that does not exist yet, so it is safe on every deploy.
+	$PHP_BIN artisan db:seed --class=LegalSeeder --force
 	$PHP_BIN artisan optimize:clear
 	$PHP_BIN artisan admin:ensure
 	$PHP_BIN artisan storage:link || echo '::warning title=storage:link failed::public/storage is not linked; uploaded files under storage/app/public will 404'
